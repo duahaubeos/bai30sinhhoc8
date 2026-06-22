@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KHTN 8: Bài 30 - Khái quát về cơ thể người (Mô phỏng lớp cắt)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <!-- Babel for JSX (Stable v7) -->
+    <script src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Be Vietnam Pro', sans-serif; }
+        
+        @keyframes fade-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fade-in 0.4s ease-out forwards; }
+        
+        @keyframes scale-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+        .animate-scale-in { animation: scale-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+        }
+        .animate-heartbeat { animation: heartbeat 1.3s infinite ease-in-out; }
+
+        @keyframes scan-glow {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.75; }
+        }
+        .animate-scan { animation: scan-glow 2.5s infinite ease-in-out; }
+
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Game and interactive animations */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        .animate-shake { animation: shake 0.4s ease-in-out; }
+
+        @keyframes pop-success {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.06); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop-success { animation: pop-success 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+
+        @keyframes float-emoji {
+            0% { transform: translateY(105vh) rotate(0deg) scale(0.5); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-15vh) rotate(360deg) scale(1.2); opacity: 0; }
+        }
+        .confetti-item {
+            position: fixed;
+            bottom: -50px;
+            pointer-events: none;
+            z-index: 100;
+            animation: float-emoji 3.5s linear forwards;
+        }
+
+        @keyframes scan-line {
+            0% { top: 0%; }
+            50% { top: 100%; }
+            100% { top: 0%; }
+        }
+        .animate-scan-line { animation: scan-line 4s infinite linear; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-indigo-50/50 via-slate-50 to-emerald-50/50 text-slate-800 min-h-screen selection:bg-teal-500/20 selection:text-teal-900">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+        
+        const playSound = (type) => {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const now = ctx.currentTime;
+                if (type === 'success') {
+                    const osc1 = ctx.createOscillator();
+                    const gain1 = ctx.createGain();
+                    osc1.connect(gain1);
+                    gain1.connect(ctx.destination);
+                    osc1.frequency.setValueAtTime(523.25, now);
+                    gain1.gain.setValueAtTime(0.08, now);
+                    gain1.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                    osc1.start(now);
+                    osc1.stop(now + 0.15);
+
+                    const osc2 = ctx.createOscillator();
+                    const gain2 = ctx.createGain();
+                    osc2.connect(gain2);
+                    gain2.connect(ctx.destination);
+                    osc2.frequency.setValueAtTime(659.25, now + 0.1);
+                    gain2.gain.setValueAtTime(0.08, now + 0.1);
+                    gain2.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                    osc2.start(now + 0.1);
+                    osc2.stop(now + 0.25);
+                } else if (type === 'error') {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(150, now);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } else if (type === 'win') {
+                    const notes = [523.25, 659.25, 783.99, 1046.50];
+                    notes.forEach((freq, idx) => {
+                        const oscN = ctx.createOscillator();
+                        const gainN = ctx.createGain();
+                        oscN.connect(gainN);
+                        gainN.connect(ctx.destination);
+                        oscN.frequency.setValueAtTime(freq, now + idx * 0.12);
+                        gainN.gain.setValueAtTime(0.08, now + idx * 0.12);
+                        gainN.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.12 + 0.22);
+                        oscN.start(now + idx * 0.12);
+                        oscN.stop(now + idx * 0.12 + 0.22);
+                    });
+                } else if (type === 'click') {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.frequency.setValueAtTime(600, now);
+                    gain.gain.setValueAtTime(0.05, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                    osc.start(now);
+                    osc.stop(now + 0.08);
+                } else if (type === 'place') {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.frequency.setValueAtTime(880, now);
+                    gain.gain.setValueAtTime(0.06, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+                    osc.start(now);
+                    osc.stop(now + 0.1);
+                } else if (type === 'remove') {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.frequency.setValueAtTime(300, now);
+                    gain.gain.setValueAtTime(0.05, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+                    osc.start(now);
+                    osc.stop(now + 0.12);
+                }
+            } catch (e) {
+                console.log("AudioContext not supported", e);
+            }
+        };
+        
+        const Icon = ({ name, size = 20, className = "" }) => {
+            const containerRef = useRef(null);
+            
+            useEffect(() => {
+                if (containerRef.current && window.lucide) {
+                    containerRef.current.innerHTML = `<i data-lucide="${name}" style="width: ${size}px; height: ${size}px;" class="${className}"></i>`;
+                    window.lucide.createIcons({
+                        root: containerRef.current
+                    });
+                }
+            }, [name, size, className]);
+
+            return <span ref={containerRef} className="inline-flex items-center justify-center"></span>;
+        };
+
+        // --- CẤU TRÚC DỮ LIỆU BÀI 30 ---
+        const lessonData = {
+            title: "Bài 30: Khái quát về cơ thể người",
+            teacher: "Lò Linh Chi",
+            subject: "Khoa học Tự nhiên 8 (Sinh học)",
+            
+            // 5 Lớp cấu tạo cơ thể người từ ngoài vào trong
+            layers: [
+                {
+                    id: "da",
+                    name: "Lớp Da ngoài cùng",
+                    icon: "shield-alert",
+                    color: "border-pink-200 bg-pink-50 text-pink-700",
+                    activeBadge: "bg-pink-500 text-white",
+                    intro: "Lớp da bao bọc toàn bộ cơ thể, ngăn cách môi trường bên trong với môi trường bên ngoài, bảo vệ cơ thể chống lại các tác nhân có hại vật lý, hóa học và sinh học.",
+                    details: {
+                        anatomy: "Cơ thể người được chia thành 3 phần chính bên ngoài:",
+                        parts: [
+                            { id: "head_neck", label: "Phần Đầu & Cổ", desc: "Chứa não bộ - trung tâm chỉ huy điều khiển, các giác quan chính như mắt, tai, mũi và phần đầu của đường thở, đường ăn." },
+                            { id: "body", label: "Phần Thân", desc: "Được chia tách bởi cơ hoành thành khoang ngực (tim, phổi) và khoang bụng (dạ dày, gan, ruột, thận, cơ quan sinh sản...)." },
+                            { id: "limbs", label: "Phần Chi (Tay & Chân)", desc: "Hai tay linh hoạt giúp cầm nắm, lao động sản xuất; Hai chân vững chắc giúp nâng đỡ toàn bộ khối lượng cơ thể và di chuyển linh hoạt." }
+                        ]
+                    }
+                },
+                {
+                    id: "mo",
+                    name: "Lớp Mỡ dưới da",
+                    icon: "layers",
+                    color: "border-amber-200 bg-amber-50 text-amber-700",
+                    activeBadge: "bg-amber-500 text-white",
+                    intro: "Lớp mỡ (Adipose) nằm ngay dưới da, phân bố khắp toàn thân với mật độ khác nhau tùy vùng cơ thể.",
+                    details: {
+                        roles: [
+                            { title: "Cách nhiệt & Giữ ấm", desc: "Ngăn sự thất thoát nhiệt ra môi trường, duy trì thân nhiệt ổn định 37°C." },
+                            { title: "Dự trữ năng lượng", desc: "Là nguồn dự trữ lipid (chất béo) dồi dào của cơ thể phục vụ các hoạt động sống lâu dài." },
+                            { title: "Bảo vệ cơ học", desc: "Giảm lực tác động từ va chạm cơ học bên ngoài, bảo vệ mạch máu và cơ quan nông." }
+                        ]
+                    }
+                },
+                {
+                    id: "co",
+                    name: "Cơ bám xương",
+                    icon: "zap",
+                    color: "border-red-200 bg-red-50 text-red-750",
+                    activeBadge: "bg-red-500 text-white",
+                    intro: "Hệ cơ bám xương (cơ vân) cấu tạo chủ yếu từ các sợi cơ dài có khả năng co dãn linh hoạt dưới sự điều khiển của hệ thần kinh.",
+                    details: {
+                        roles: [
+                            { title: "Sinh lực & Vận động", desc: "Co dãn tác động lên hệ thống xương khớp tạo nên các cử động chạy, nhảy, cầm nắm, biểu cảm khuôn mặt." },
+                            { title: "Định hình tư thế", desc: "Giúp giữ cơ thể thăng bằng, duy trì các tư thế đứng, ngồi và bảo vệ lồng ngực, ổ bụng." },
+                            { title: "Sinh nhiệt", desc: "Hoạt động co cơ tiêu thụ năng lượng và tỏa nhiệt lượng giúp làm ấm cơ thể khi trời lạnh." }
+                        ]
+                    }
+                },
+                {
+                    id: "xuong",
+                    name: "Khung Xương",
+                    icon: "bone",
+                    color: "border-slate-300 bg-slate-100 text-slate-700",
+                    activeBadge: "bg-slate-500 text-white",
+                    intro: "Khung xương cấu tạo từ hơn 200 xương liên kết với nhau qua các khớp xương, tạo nên bộ khung cứng cáp nâng đỡ cơ thể.",
+                    details: {
+                        roles: [
+                            { title: "Nâng đỡ & Định hình", desc: "Tạo hình dáng cơ thể, là điểm tựa vững chắc cho các cơ bám vào để di chuyển." },
+                            { title: "Bảo vệ nội quan", desc: "Hộp sọ bảo vệ não; Lồng ngực bảo vệ tim, phổi; Xương chậu bảo vệ cơ quan sinh sản bên dưới." },
+                            { title: "Sinh máu & Khoáng chất", desc: "Tủy xương sản sinh các tế bào máu mới; Xương là kho lưu trữ canxi và phốt pho lớn nhất cơ thể." }
+                        ]
+                    }
+                },
+                {
+                    id: "noiquan",
+                    name: "Nội quan & Hệ cơ quan",
+                    icon: "activity",
+                    color: "border-teal-200 bg-teal-50 text-teal-700",
+                    activeBadge: "bg-teal-500 text-white",
+                    intro: "Chứa các cơ quan nội tạng chính thực hiện các quá trình sinh lý phức tạp giúp cơ thể sinh trưởng, phát triển ổn định.",
+                    organs: [
+                        { id: "brain", name: "Não bộ", system: "Hệ thần kinh", role: "Trung tâm điều khiển hệ thần kinh, thu nhận kích thích, điều hòa và điều khiển hoạt động của các cơ quan giúp cơ thể thích nghi với môi trường.", structure: "Não bộ, tủy sống, dây thần kinh và hạch thần kinh.", accent: "#a855f7" },
+                        { id: "heart", name: "Quả tim", system: "Hệ tuần hoàn", role: "Co bóp liên tục để bơm đẩy máu chảy qua hệ thống mạch máu, vận chuyển chất dinh dưỡng, oxygen, hormone đến tế bào và mang chất thải đến cơ quan bài tiết.", structure: "Tim và hệ thống các mạch máu (động mạch, tĩnh mạch, mao mạch).", accent: "#ef4444" },
+                        { id: "lungs", name: "Hai lá phổi", system: "Hệ hô hấp", role: "Thực hiện trao đổi khí giữa cơ thể và môi trường ngoài, hấp thụ oxygen từ không khí vào máu và thải carbon dioxide từ máu ra ngoài.", structure: "Đường dẫn khí (mũi, họng, thanh quản, khí quản, phế quản) và hai lá phổi.", accent: "#06b6d4" },
+                        { id: "stomach", name: "Dạ dày", system: "Hệ tiêu hoá", role: "Co bóp nhào trộn và tiết dịch vị giúp tiêu hoá hoá học, phân giải thức ăn thành dạng lỏng dễ hấp thụ.", structure: "Ống tiêu hoá (miệng, thực quản, dạ dày, ruột, hậu môn) và tuyến tiêu hoá (gan, tuyến tụy, tuyến nước bọt...).", accent: "#f97316" },
+                        { id: "liver", name: "Lá gan", system: "Hệ tiêu hoá", role: "Tiết dịch mật hỗ trợ tiêu hoá chất béo, lọc bỏ độc chất ra khỏi máu, chuyển hoá và lưu trữ năng lượng.", structure: "Thuộc nhóm Tuyến tiêu hoá trong Hệ tiêu hoá.", accent: "#b45309" },
+                        { id: "intestines", name: "Hệ Ruột", system: "Hệ tiêu hoá", role: "Ruột non hấp thụ toàn bộ chất dinh dưỡng vào vòng tuần hoàn máu; Ruột già hấp thụ nước dư thừa và tạo chất cặn bã thải ra hậu môn.", structure: "Ruột non, ruột già và trực tràng.", accent: "#ea580c" },
+                        { id: "kidneys", name: "Hai quả thận", system: "Hệ bài tiết", role: "Lọc các chất thải độc hại từ máu (urea, uric acid...) và nước thừa để tạo thành nước tiểu và đào thải ra ngoài.", structure: "Thận, ống dẫn nước tiểu, bóng đái và ống đái.", accent: "#eab308" }
+                    ]
+                }
+            ],
+
+            // 9 Hệ cơ quan chính theo sách giáo khoa để đối chiếu
+            systems: [
+                { id: "sys_vandung", name: "Hệ vận động", organs: "Cơ, xương, khớp", role: "Định hình cơ thể, bảo vệ nội quan, giúp cơ thể cử động và di chuyển", accent: "#94a3b8" },
+                { id: "sys_tuanhoan", name: "Hệ tuần hoàn", organs: "Tim và mạch máu", role: "Vận chuyển chất dinh dưỡng, oxygen, hormone,… đến các tế bào và vận chuyển chất thải từ tế bào đến các cơ quan bài tiết để thải ra ngoài", accent: "#ef4444" },
+                { id: "sys_hohap", name: "Hệ hô hấp", organs: "Đường dẫn khí (mũi, họng, thanh quản, khí quản, phế quản) và hai lá phổi", role: "Giúp cơ thể lấy khí oxygen từ môi trường và thải khí carbon dioxide ra khỏi cơ thể", accent: "#06b6d4" },
+                { id: "sys_tieuhoa", name: "Hệ tiêu hoá", organs: "Ống tiêu hoá (miệng, thực quản, dạ dày, ruột non, ruột già, hậu môn) và các tuyến tiêu hoá", role: "Biến đổi thức ăn thành các chất dinh dưỡng mà cơ thể hấp thụ được và loại chất thải ra khỏi cơ thể", accent: "#f97316" },
+                { id: "sys_baitiet", name: "Hệ bài tiết", organs: "Thận, da, ống dẫn nước tiểu, bóng đái", role: "Lọc các chất thải có hại cho cơ thể từ máu và thải ra môi trường", accent: "#eab308" },
+                { id: "sys_thankinh", name: "Hệ thần kinh", organs: "Não, tủy sống, dây thần kinh, hạch thần kinh", role: "Thu nhận các kích thích từ môi trường, điều khiển, điều hòa hoạt động của các cơ quan, giúp cho cơ thể thích nghi với môi trường", accent: "#a855f7" },
+                { id: "sys_noitiet", name: "Hệ nội tiết", organs: "Tuyến yên, tuyến giáp, tuyến tụy, tuyến trên thận, tuyến sinh dục,…", role: "Điều hòa hoạt động của các cơ quan trong cơ thể thông qua việc tiết một số loại hormone tác động đến cơ quan nhất định", accent: "#ec4899" },
+                { id: "sys_sinhduc", name: "Hệ sinh dục", organs: "Ở nam: tinh hoàn, ống dẫn tinh, túi tinh, dương vật,… / Ở nữ: buồng trứng, ống dẫn trứng, tử cung, âm đạo,…", role: "Giúp cơ thể sinh sản, duy trì nòi giống", accent: "#f43f5e" }
+            ],
+
+            // 8 câu hỏi trắc nghiệm kiểm tra
+            quiz: [
+                {
+                    question: "Thanh quản là một bộ phận thuộc hệ cơ quan nào?",
+                    options: ["Hệ bài tiết", "Hệ hô hấp", "Hệ tiêu hoá", "Hệ tuần hoàn"],
+                    correct: 1,
+                    explain: "Thanh quản là bộ phận nằm trong đường dẫn khí của Hệ hô hấp, nằm ở vị trí nối giữa họng và khí quản."
+                },
+                {
+                    question: "Cơ quan dưới đây không phải nội quan (nằm sâu trong các khoang cơ thể) là:",
+                    options: ["Ruột già", "Mắt", "Thận", "Gan"],
+                    correct: 1,
+                    explain: "Ruột già, thận, gan là các nội quan nằm trong khoang bụng. Mắt là bộ phận nằm ở ngoài cơ thể thuộc cơ quan giác quan (thị giác)."
+                },
+                {
+                    question: "Hệ vận động bao gồm những bộ phận cấu thành nào?",
+                    options: ["Cơ và xương", "Cơ và ruột", "Xương và mạch máu", "Tim và phổi"],
+                    correct: 0,
+                    explain: "Hệ vận động ở người được cấu tạo từ hai thành phần chính: Cơ bám xương (hệ vận động chủ động) và xương khớp (hệ vận động thụ động)."
+                },
+                {
+                    question: "Hệ cơ quan nào đóng vai trò vận chuyển chất dinh dưỡng, khí oxygen đến toàn bộ tế bào trong cơ thể?",
+                    options: ["Hệ bài tiết", "Hệ hô hấp", "Hệ tiêu hoá", "Hệ tuần hoàn"],
+                    correct: 3,
+                    explain: "Hệ tuần hoàn (tim và hệ mạch máu) thực hiện chức năng vận chuyển máu mang dưỡng chất và khí thở cung cấp cho mọi tế bào."
+                },
+                {
+                    question: "Cấu trúc mặt cắt cơ thể người từ ngoài vào trong được sắp xếp theo trình tự nào?",
+                    options: [
+                        "Da → Cơ → Mỡ dưới da → Xương → Nội quan",
+                        "Da → Mỡ dưới da → Cơ → Xương → Nội quan",
+                        "Da → Mỡ dưới da → Xương → Cơ → Nội quan",
+                        "Da → Xương → Cơ → Mỡ dưới da → Nội quan"
+                    ],
+                    correct: 1,
+                    explain: "Thứ tự sắp xếp đúng từ ngoài vào trong: Lớp da bảo vệ → Lớp mỡ dưới da → Lớp cơ bám xương → Khung xương nâng đỡ → Khoang chứa các nội quan."
+                },
+                {
+                    question: "Cơ quan nào đóng vai trò chủ chốt để lọc các chất thải có hại ra khỏi máu để tạo nước tiểu?",
+                    options: ["Dạ dày", "Phổi", "Thận", "Gan"],
+                    correct: 2,
+                    explain: "Hai quả thận thuộc hệ bài tiết đảm nhận vai trò liên tục lọc máu, giữ lại chất hữu ích và đào thải các chất độc hại qua nước tiểu."
+                },
+                {
+                    question: "Hệ cơ quan nào điều hòa hoạt động của cơ thể bằng các chất hóa học đặc hiệu gọi là hormone?",
+                    options: ["Hệ thần kinh", "Hệ tuần hoàn", "Hệ nội tiết", "Hệ sinh dục"],
+                    correct: 2,
+                    explain: "Hệ nội tiết điều hòa hoạt động của các cơ quan thông qua các tuyến nội tiết tiết ra hormone đổ trực tiếp vào dòng tuần hoàn máu."
+                },
+                {
+                    question: "Phát biểu nào sau đây nói đúng về sự phối hợp hoạt động của các hệ cơ quan?",
+                    options: [
+                        "Các hệ cơ quan hoạt động độc lập, không liên quan đến nhau.",
+                        "Chỉ có hệ thần kinh điều khiển, các hệ khác không phản ứng lại.",
+                        "Các hệ cơ quan hoạt động thống nhất, phối hợp chặt chẽ nhờ sự điều hòa của hệ thần kinh và hệ nội tiết.",
+                        "Hệ tiêu hoá là trung tâm điều hòa mọi hoạt động trong cơ thể."
+                    ],
+                    correct: 2,
+                    explain: "Cơ thể người là một khối thống nhất. Mọi cơ quan phối hợp đồng bộ dưới sự chỉ huy trực tiếp của Hệ thần kinh và điều hòa thể dịch của Hệ nội tiết."
+                }
+            ],
+
+            // Trò chơi gọi tên cơ quan
+            namingGame: [
+                { id: "brain", name: "Não bộ", sysId: "sys_thankinh", hint: "Nằm trong hộp sọ phần đầu, là trung tâm điều khiển hệ thần kinh." },
+                { id: "lungs", name: "Hai lá phổi", sysId: "sys_hohap", hint: "Nằm trong khoang ngực, thực hiện hấp thụ oxygen và đào thải CO2." },
+                { id: "heart", name: "Quả tim", sysId: "sys_tuanhoan", hint: "Nằm lệch trái khoang ngực, co bóp liên tục để bơm đẩy tuần hoàn máu." },
+                { id: "stomach", name: "Dạ dày", sysId: "sys_tieuhoa", hint: "Nằm trong khoang bụng, co bóp nhào trộn và phân giải thức ăn." },
+                { id: "kidneys", name: "Hai quả thận", sysId: "sys_baitiet", hint: "Hình hạt đậu nằm hai bên cột sống thắt lưng, lọc máu tạo nước tiểu." },
+                { id: "liver", name: "Lá gan", sysId: "sys_tieuhoa", hint: "Cơ quan nội tạng lớn nhất, thực hiện thải độc và tiết mật." }
+            ]
+        };
+
+        // --- BÀI GIẢNG ĐỘNG COMPONENT ---
+        const BiologyLessonApp = () => {
+            const [highlightedSystem, setHighlightedSystem] = useState(null); // system filter for view
+            const [sidebarTab, setSidebarTab] = useState("dragdrop"); // dragdrop | quiz
+            const [activeModalImg, setActiveModalImg] = useState(null);
+
+            // Confetti Triggers State & Helper
+            const [confettiTriggers, setConfettiTriggers] = useState([]);
+            const triggerConfetti = (type = 'success') => {
+                const count = type === 'win' ? 35 : 12;
+                const emojis = ['🧬', '🫀', '🫁', '🧠', '🔬', '🧫', '🏆', '✨', '⭐', '🎈'];
+                const newParticles = Array.from({ length: count }).map((_, i) => ({
+                    id: Date.now() + '-' + i + '-' + Math.random(),
+                    emoji: emojis[Math.floor(Math.random() * emojis.length)],
+                    left: Math.random() * 100, // percentage width
+                    delay: Math.random() * (type === 'win' ? 2 : 0.6),
+                    duration: 2.5 + Math.random() * 2,
+                    size: 16 + Math.random() * 20
+                }));
+                setConfettiTriggers(prev => [...prev.slice(-60), ...newParticles]);
+            };
+
+            const getCurrentImage = () => {
+                if (highlightedSystem) {
+                    switch (highlightedSystem) {
+                        case "sys_vandung":
+                            return { src: "hệ vận động.png", title: "Hệ vận động" };
+                        case "sys_tuanhoan":
+                            return { src: "hệ tuần hoàn.png", title: "Hệ tuần hoàn" };
+                        case "sys_hohap":
+                            return { src: "hệ hô hấp.png", title: "Hệ hô hấp" };
+                        case "sys_tieuhoa":
+                            return { src: "hệ tiêu hoá.png", title: "Hệ tiêu hoá" };
+                        case "sys_baitiet":
+                            return { src: "hệ bài tiết.png", title: "Hệ bài tiết" };
+                        case "sys_thankinh":
+                            return { src: "hệ thần kinh.png", title: "Hệ thần kinh" };
+                        case "sys_noitiet":
+                            return { src: "hệ nội tiết.png", title: "Hệ nội tiết" };
+                        case "sys_sinhduc":
+                            return { src: "hệ sinh dục.png", title: "Hệ sinh dục" };
+                        default:
+                            return { src: "ba850920-5002-466a-ac04-5be3fb1ef057.jfif", title: "Một số hệ cơ quan chính" };
+                    }
+                }
+                return { src: "ba850920-5002-466a-ac04-5be3fb1ef057.jfif", title: "Khái quát cơ thể người" };
+            };
+
+            const currentImage = getCurrentImage();
+
+
+            // Quiz States
+            const [quizIndex, setQuizIndex] = useState(0);
+            const [selectedAnswer, setSelectedAnswer] = useState(null);
+            const [showExplanation, setShowExplanation] = useState(false);
+            const [quizScore, setQuizScore] = useState(0);
+            const [quizCompleted, setQuizCompleted] = useState(false);
+
+            // Drag and Drop States
+            const [dragActiveRound, setDragActiveRound] = useState(0); // 0 | 1 | 2 | 3 (finished)
+            const [dragPool, setDragPool] = useState([]);
+            const [dragPlacements, setDragPlacements] = useState({});
+            const [dragChecked, setDragChecked] = useState(false);
+            
+            // Calculate total correct placements dynamically
+            const totalCorrectPlacements = lessonData.systems.reduce((acc, sys) => {
+                const organKey = sys.id + "_organ";
+                const roleKey = sys.id + "_role";
+                const placedOrgan = dragPlacements[organKey];
+                const placedRole = dragPlacements[roleKey];
+                const organCorrect = placedOrgan && placedOrgan.systemId === sys.id;
+                const roleCorrect = placedRole && placedRole.systemId === sys.id;
+                return acc + (organCorrect ? 1 : 0) + (roleCorrect ? 1 : 0);
+            }, 0);
+            
+            // Calculate current round systems
+            const currentRoundSystems = lessonData.systems.slice(dragActiveRound * 3, (dragActiveRound + 1) * 3);
+            
+            // Check if any slot of the current round is incomplete
+            const isCurrentRoundIncomplete = currentRoundSystems.some(sys => {
+                return !dragPlacements[sys.id + "_organ"] || !dragPlacements[sys.id + "_role"];
+            });
+
+            const [dragErrors, setDragErrors] = useState({});
+            const [selectedTrayItem, setSelectedTrayItem] = useState(null);
+
+            const setupDragRound = (roundIdx) => {
+                if (roundIdx >= 3) {
+                    setDragActiveRound(3);
+                    return;
+                }
+                const currentRoundSystems = lessonData.systems.slice(roundIdx * 3, (roundIdx + 1) * 3);
+                const pool = [];
+                currentRoundSystems.forEach((sys) => {
+                    pool.push({
+                        id: sys.id + "_org",
+                        type: "organ",
+                        text: sys.organs,
+                        systemId: sys.id
+                    });
+                    pool.push({
+                        id: sys.id + "_role",
+                        type: "role",
+                        text: sys.role,
+                        systemId: sys.id
+                    });
+                });
+                
+                // Shuffle the pool
+                const shuffledPool = pool.sort(() => Math.random() - 0.5);
+                setDragPool(shuffledPool);
+                
+                // Reset placements for this round
+                setDragPlacements(prev => {
+                    const nextPl = { ...prev };
+                    currentRoundSystems.forEach((sys) => {
+                        nextPl[sys.id + "_organ"] = null;
+                        nextPl[sys.id + "_role"] = null;
+                    });
+                    return nextPl;
+                });
+                setDragChecked(false);
+                setDragErrors({});
+                setSelectedTrayItem(null);
+                setDragActiveRound(roundIdx);
+            };
+
+            useEffect(() => {
+                setupDragRound(0);
+            }, []);
+
+            const handleTrayItemClick = (item) => {
+                if (dragChecked) return;
+                if (selectedTrayItem && selectedTrayItem.id === item.id) {
+                    setSelectedTrayItem(null);
+                } else {
+                    setSelectedTrayItem(item);
+                }
+            };
+
+            const handleSlotClick = (slotKey, expectedType) => {
+                if (dragChecked) return;
+                
+                // Case 1: Slot is already filled, click to remove it back to tray
+                if (dragPlacements[slotKey]) {
+                    const item = dragPlacements[slotKey];
+                    setDragPlacements(prev => ({ ...prev, [slotKey]: null }));
+                    setDragPool(prev => [...prev, item]);
+                    setSelectedTrayItem(null);
+                    return;
+                }
+                
+                // Case 2: Slot is empty, place selected tray item if it matches type
+                if (selectedTrayItem) {
+                    if (selectedTrayItem.type !== expectedType) {
+                        return; // Type mismatch
+                    }
+                    
+                    setDragPlacements(prev => ({ ...prev, [slotKey]: selectedTrayItem }));
+                    setDragPool(prev => prev.filter(item => item.id !== selectedTrayItem.id));
+                    setSelectedTrayItem(null);
+                }
+            };
+
+            const handleCheckRound = () => {
+                const newErrors = {};
+                let hasError = false;
+                
+                currentRoundSystems.forEach((sys) => {
+                    const organKey = sys.id + "_organ";
+                    const roleKey = sys.id + "_role";
+                    
+                    const placedOrgan = dragPlacements[organKey];
+                    const placedRole = dragPlacements[roleKey];
+                    
+                    if (!placedOrgan || placedOrgan.systemId !== sys.id) {
+                        newErrors[organKey] = true;
+                        hasError = true;
+                    } else {
+                        newErrors[organKey] = false;
+                    }
+                    
+                    if (!placedRole || placedRole.systemId !== sys.id) {
+                        newErrors[roleKey] = true;
+                        hasError = true;
+                    } else {
+                        newErrors[roleKey] = false;
+                    }
+                });
+                
+                setDragErrors(newErrors);
+                setDragChecked(true);
+
+                if (hasError) {
+                    playSound('error');
+                } else {
+                    if (dragActiveRound === 2) {
+                        playSound('win');
+                        triggerConfetti('win');
+                    } else {
+                        playSound('success');
+                        triggerConfetti('success');
+                    }
+                }
+            };
+
+            const handleRemoveFromSlot = (slotKey) => {
+                if (dragChecked) {
+                    if (!dragErrors[slotKey]) return; // Only allow removing incorrect ones
+                }
+                const item = dragPlacements[slotKey];
+                if (!item) return;
+                
+                setDragPlacements(prev => ({ ...prev, [slotKey]: null }));
+                setDragPool(prev => [...prev, item]);
+                setDragChecked(false);
+                setDragErrors(prev => ({ ...prev, [slotKey]: false }));
+            };
+
+            const resetDragGame = () => {
+                setDragPlacements({});
+                setupDragRound(0);
+            };
+
+            // Quiz reset
+            const resetQuiz = () => {
+                setQuizIndex(0);
+                setSelectedAnswer(null);
+                setShowExplanation(false);
+                setQuizScore(0);
+                setQuizCompleted(false);
+            };
+
+            // Quiz submit answer
+            const handleQuizAnswer = (optionIdx) => {
+                if (selectedAnswer !== null) return;
+                setSelectedAnswer(optionIdx);
+                const isCorrect = optionIdx === lessonData.quiz[quizIndex].correct;
+                if (isCorrect) {
+                    setQuizScore(prev => prev + 1);
+                    playSound('success');
+                    triggerConfetti('success');
+                } else {
+                    playSound('error');
+                }
+                setShowExplanation(true);
+            };
+
+            // Quiz next question
+            const nextQuizQuestion = () => {
+                if (quizIndex < lessonData.quiz.length - 1) {
+                    setQuizIndex(prev => prev + 1);
+                    setSelectedAnswer(null);
+                    setShowExplanation(false);
+                } else {
+                    setQuizCompleted(true);
+                    playSound('win');
+                    triggerConfetti('win');
+                }
+            };
+
+            return (
+                <div className="flex flex-col min-h-screen relative overflow-hidden">
+                    
+                    {/* Floating Biological Particle Effects in Background */}
+                    <div className="fixed inset-0 pointer-events-none overflow-hidden z-0 opacity-40">
+                        <div className="absolute top-10 left-10 w-72 h-72 rounded-full bg-emerald-100/45 blur-3xl animate-pulse" style={{ animationDuration: '8s' }}></div>
+                        <div className="absolute bottom-20 right-10 w-96 h-96 rounded-full bg-indigo-100/35 blur-3xl animate-pulse" style={{ animationDuration: '12s' }}></div>
+                        <div className="absolute top-1/3 right-1/4 w-80 h-80 rounded-full bg-teal-100/40 blur-3xl animate-pulse" style={{ animationDuration: '10s' }}></div>
+                    </div>
+
+                    {/* Bio Confetti Spray Overlay */}
+                    {confettiTriggers.map(p => (
+                        <span 
+                            key={p.id} 
+                            className="confetti-item"
+                            style={{
+                                left: `${p.left}%`,
+                                animationDelay: `${p.delay}s`,
+                                animationDuration: `${p.duration}s`,
+                                fontSize: `${p.size}px`
+                            }}
+                        >
+                            {p.emoji}
+                        </span>
+                    ))}
+                    
+                    {/* Header Panel */}
+                    <header className="bg-white/80 border-b border-slate-100 p-4 sticky top-0 z-50 backdrop-blur-md shadow-sm">
+                        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
+                            <div className="flex items-center gap-3">
+                                <div className="bg-gradient-to-tr from-teal-500 to-emerald-400 p-2.5 rounded-2xl shadow-md shadow-teal-500/10">
+                                    <Icon name="heart-pulse" className="text-white" size={24} />
+                                </div>
+                                <div>
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-[10px] bg-teal-50 text-teal-600 font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-md border border-teal-100">Sinh học 8</span>
+                                        <span className="text-[10px] bg-slate-100 text-slate-600 font-extrabold px-2.5 py-0.5 rounded-md border border-slate-200">Sơ đồ trực quan</span>
+                                    </div>
+                                    <h1 className="text-lg md:text-xl font-black text-slate-800 tracking-tight mt-0.5">{lessonData.title}</h1>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-3">
+                                <div className="text-right hidden sm:block">
+                                    <p className="text-[10px] text-slate-400 font-extrabold uppercase tracking-widest">Thiết kế bài dạy</p>
+                                    <p className="text-xs text-slate-600 font-bold">GV: {lessonData.teacher}</p>
+                                </div>
+                                <div className="bg-emerald-50 border border-emerald-100/80 p-2 rounded-xl text-center text-xs font-semibold px-4 flex items-center gap-2 text-emerald-700">
+                                    <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
+                                    Học tập Tương tác
+                                </div>
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* Main Workspace layout */}
+                    <main className="flex-1 max-w-7xl w-full mx-auto p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                        
+                        {/* COLUMN 1: Left Panel (Left 4 cols) */}
+                        <div className="lg:col-span-4 col-span-12 order-2 lg:order-1 flex flex-col gap-4">
+                            <div className="bg-white/95 p-5 rounded-3xl border border-indigo-100/80 shadow-md flex-1 flex flex-col justify-between overflow-y-auto lg:max-h-[640px] max-h-[520px] custom-scrollbar">
+                                <div className="space-y-4">
+                                    <div className="border-b border-slate-100 pb-3">
+                                        <h2 className="text-base font-black text-slate-850 tracking-tight leading-snug">
+                                            VAI TRÒ CỦA CÁC CƠ QUAN VÀ HỆ CƠ QUAN TRONG CƠ THỂ NGƯỜI
+                                        </h2>
+                                    </div>
+                                    
+                                    <div className="space-y-2.5 text-xs md:text-sm text-slate-650 leading-relaxed font-semibold">
+                                        <p className="flex items-start gap-2">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-teal-500 mt-1.5 flex-shrink-0"></span>
+                                            <span>Các hệ cơ quan trong cơ thể người gồm: hệ vận động, hệ hô hấp, hệ tuần hoàn, hệ tiêu hoá, hệ bài tiết, hệ thần kinh, hệ nội tiết, hệ sinh dục.</span>
+                                        </p>
+                                        <p className="flex items-start gap-2">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-teal-500 mt-1.5 flex-shrink-0"></span>
+                                            <span>Mỗi cơ quan, hệ cơ quan có một vai trò nhất định đối với cơ thể.</span>
+                                        </p>
+                                    </div>
+
+                                    <div className="space-y-2.5 mt-4">
+                                        <span className="text-xs text-slate-400 font-extrabold uppercase tracking-widest block">Bảng tra cứu vai trò các hệ</span>
+                                        
+                                        <div className="space-y-2">
+                                            {!highlightedSystem && (
+                                                <div className="text-[11px] text-indigo-600 bg-indigo-50/60 p-3 rounded-2xl font-bold border border-dashed border-indigo-200/80 text-center mb-3 animate-pulse">
+                                                    💡 Nhấp chọn một hệ cơ quan dưới đây (hoặc dùng thanh tra cứu nhanh) để xem chi tiết kiến thức.
+                                                </div>
+                                            )}
+                                            {lessonData.systems.map((sys) => {
+                                                const isHighlighted = highlightedSystem === sys.id;
+                                                return (
+                                                    <div 
+                                                        key={sys.id}
+                                                        onClick={() => {
+                                                            setHighlightedSystem(sys.id === highlightedSystem ? null : sys.id);
+                                                            playSound('success');
+                                                        }}
+                                                        className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+                                                            isHighlighted 
+                                                            ? 'shadow-lg scale-[1.01] border-transparent' 
+                                                            : 'border-slate-100 bg-slate-50/40 hover:bg-slate-50 hover:border-slate-200'
+                                                        }`}
+                                                        style={{
+                                                            borderColor: isHighlighted ? sys.accent : '',
+                                                            backgroundColor: isHighlighted ? `${sys.accent}0a` : '',
+                                                            boxShadow: isHighlighted ? `0 8px 24px -6px ${sys.accent}25, inset 0 0 0 1px ${sys.accent}30` : ''
+                                                        }}
+                                                    >
+                                                        <div className="flex justify-between items-center">
+                                                            <div className="flex items-center gap-2">
+                                                                <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: sys.accent }}></span>
+                                                                <span className="font-black text-sm text-slate-800">{sys.name}</span>
+                                                            </div>
+                                                            {isHighlighted ? (
+                                                                <span 
+                                                                    className="text-[9px] font-black uppercase px-2 py-0.5 rounded border"
+                                                                    style={{ 
+                                                                        color: sys.accent, 
+                                                                        borderColor: `${sys.accent}40`, 
+                                                                        backgroundColor: `${sys.accent}15` 
+                                                                    }}
+                                                                >
+                                                                    Đang chọn
+                                                                </span>
+                                                            ) : (
+                                                                <span className="text-[9px] font-bold text-slate-400">SGK</span>
+                                                            )}
+                                                        </div>
+                                                        {isHighlighted && (
+                                                            <div className="text-xs md:text-sm space-y-1.5 pl-4 text-slate-650 font-semibold leading-relaxed mt-2.5 border-t border-slate-100 pt-2 animate-scale-in">
+                                                                <p><strong className="text-slate-700">Cơ quan:</strong> {sys.organs}</p>
+                                                                <p><strong className="text-slate-700">Vai trò:</strong> {sys.role}</p>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="bg-indigo-50/50 border border-indigo-100/50 p-4 rounded-2xl text-xs md:text-sm leading-relaxed font-semibold text-slate-600 space-y-1.5 mt-6">
+                                    <p className="flex items-start gap-1.5">
+                                        <Icon name="info" size={14} className="text-indigo-500 flex-shrink-0 mt-0.5" />
+                                        <span>Các cơ quan, hệ cơ quan trong cơ thể có mối liên quan chặt chẽ, phối hợp với nhau để thực hiện các chức năng sống của cơ thể.</span>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* COLUMN 2: Anatomical Model Visualizer (Center 4 cols) - System Image Viewer */}
+                        <div className="lg:col-span-4 col-span-12 order-1 lg:order-2 flex flex-col">
+                            <div 
+                                className="bg-white border border-slate-150 rounded-3xl p-5 shadow-xl flex-1 flex flex-col justify-between items-center relative overflow-hidden min-h-[480px] transition-all duration-500"
+                                style={{
+                                    boxShadow: highlightedSystem 
+                                        ? `0 20px 40px -15px ${lessonData.systems.find(s => s.id === highlightedSystem)?.accent}25, inset 0 0 0 1px ${lessonData.systems.find(s => s.id === highlightedSystem)?.accent}20` 
+                                        : '0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)',
+                                    borderColor: highlightedSystem 
+                                        ? `${lessonData.systems.find(s => s.id === highlightedSystem)?.accent}40` 
+                                        : '#f1f5f9'
+                                }}
+                            >
+                                <div className="w-full flex justify-between items-center z-20 mb-2 gap-2">
+                                    <span className="text-[9px] text-slate-500 font-bold uppercase tracking-wider bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-full flex items-center gap-1.5">
+                                        <span className="w-1.5 h-1.5 bg-teal-500 rounded-full animate-ping"></span>
+                                        Sơ đồ hệ cơ quan trực quan
+                                    </span>
+                                    <span className="text-[10px] text-slate-600 font-black bg-indigo-50 border border-indigo-100/80 px-2.5 py-1 rounded-lg truncate max-w-[150px]" title={currentImage.title}>
+                                        {currentImage.title}
+                                    </span>
+                                </div>
+
+
+                                {/* Image Showcase Container */}
+                                <div 
+                                    onClick={() => setActiveModalImg({
+                                        src: currentImage.src,
+                                        title: currentImage.title
+                                    })}
+                                    className="flex-1 w-full h-full min-h-[300px] rounded-2xl overflow-hidden relative border border-slate-100 bg-slate-50/50 flex items-center justify-center cursor-pointer group hover:border-teal-500/50 transition-all duration-300"
+                                >
+                                    {/* High-tech HUD scanning brackets */}
+                                    <div className="absolute top-3 left-3 w-4 h-4 border-t-2 border-l-2 border-slate-300 rounded-tl-sm group-hover:border-teal-500 transition-colors pointer-events-none"></div>
+                                    <div className="absolute top-3 right-3 w-4 h-4 border-t-2 border-r-2 border-slate-300 rounded-tr-sm group-hover:border-teal-500 transition-colors pointer-events-none"></div>
+                                    <div className="absolute bottom-3 left-3 w-4 h-4 border-b-2 border-l-2 border-slate-300 rounded-bl-sm group-hover:border-teal-500 transition-colors pointer-events-none"></div>
+                                    <div className="absolute bottom-3 right-3 w-4 h-4 border-b-2 border-r-2 border-slate-300 rounded-br-sm group-hover:border-teal-500 transition-colors pointer-events-none"></div>
+                                    
+                                    {/* Scanning line animation */}
+                                    {highlightedSystem && (
+                                        <div className="absolute inset-x-0 h-0.5 bg-gradient-to-r from-transparent via-teal-400 to-transparent opacity-40 shadow-[0_0_8px_rgba(20,184,166,0.8)] pointer-events-none animate-scan-line"></div>
+                                    )}
+
+                                    <img 
+                                        src={currentImage.src} 
+                                        alt={currentImage.title} 
+                                        className="max-w-full max-h-[300px] object-contain group-hover:scale-[1.02] transition-transform duration-300"
+                                    />
+                                    
+                                    {/* Zoom Overlay on Hover */}
+                                    <div className="absolute inset-0 bg-slate-950/20 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                                        <span className="bg-slate-900/90 text-[10px] font-bold text-teal-400 px-3 py-1.5 rounded-full border border-teal-500/30 flex items-center gap-1">
+                                            <Icon name="maximize-2" size={10} /> Phóng to hình ảnh
+                                        </span>
+                                    </div>
+                                </div>
+
+
+                                {/* Dynamic Interactive Bottom Selector for Organ Systems */}
+                                <div className="w-full mt-3 space-y-2 z-10">
+                                    <div className="flex justify-between items-center px-1">
+                                        <span className="text-[9px] text-slate-500 font-extrabold uppercase tracking-widest">Tra cứu nhanh 8 hệ cơ quan chính</span>
+                                        {highlightedSystem && (
+                                            <button 
+                                                onClick={() => {
+                                                    setHighlightedSystem(null);
+                                                    playSound('click');
+                                                }}
+                                                className="text-[9px] text-teal-500 font-black hover:underline flex items-center gap-1"
+                                            >
+                                                <Icon name="x" size={10} /> Xóa lọc
+                                            </button>
+                                        )}
+                                    </div>
+                                    <div className="grid grid-cols-3 gap-1.5 max-h-[85px] overflow-y-auto custom-scrollbar pr-1">
+                                        {lessonData.systems.map((sys) => {
+                                            const isSelected = highlightedSystem === sys.id;
+                                            return (
+                                                <button
+                                                    key={sys.id}
+                                                    onClick={() => {
+                                                        setHighlightedSystem(sys.id === highlightedSystem ? null : sys.id);
+                                                        playSound('success');
+                                                    }}
+                                                    className="py-1 px-2 text-[10px] font-bold rounded-lg border text-left transition-all flex items-center gap-1.5"
+                                                    style={{
+                                                        borderColor: isSelected ? sys.accent : '#e2e8f0',
+                                                        backgroundColor: isSelected ? `${sys.accent}15` : '#f8fafc',
+                                                        color: isSelected ? sys.accent : '#475569',
+                                                        boxShadow: isSelected ? `0 2px 8px -2px ${sys.accent}40` : ''
+                                                    }}
+                                                >
+                                                    <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: sys.accent }}></span>
+                                                    <span className="truncate">{sys.name}</span>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* COLUMN 3: Dynamic Knowledge Panel & Challenges (Right 4 cols) */}
+                        <div className="lg:col-span-4 col-span-12 order-3 lg:order-3 flex flex-col gap-4">
+                            
+                            {/* Nav tabs for right panel */}
+                            <div className="flex bg-slate-100 p-1 rounded-2xl border border-slate-200">
+                                <button
+                                    onClick={() => {
+                                        setSidebarTab("dragdrop");
+                                        playSound('click');
+                                    }}
+                                    className={`flex-1 py-2 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 ${
+                                        sidebarTab === "dragdrop" 
+                                        ? 'bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-lg shadow-teal-700/10' 
+                                        : 'text-slate-650 hover:text-slate-800'
+                                    }`}
+                                >
+                                    <Icon name="gamepad-2" size={14} />
+                                    Bài tập Kéo thả
+                                </button>
+                                <button
+                                    onClick={() => {
+                                        setSidebarTab("quiz");
+                                        playSound('click');
+                                    }}
+                                    className={`flex-1 py-2 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 ${
+                                        sidebarTab === "quiz" 
+                                        ? 'bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-lg shadow-teal-700/10' 
+                                        : 'text-slate-650 hover:text-slate-800'
+                                    }`}
+                                >
+                                    <Icon name="clipboard-check" size={14} />
+                                    Trắc nghiệm SGK
+                                </button>
+                            </div>
+
+                            {/* Panel Content container */}
+                            <div className="bg-white p-5 rounded-3xl border border-indigo-100/80 shadow-md flex-1 flex flex-col justify-between overflow-y-auto custom-scrollbar max-h-[580px]">
+
+
+
+                                {/* ---------------- TAB 2: TRẮC NGHIỆM ---------------- */}
+                                {sidebarTab === "quiz" && (
+                                    <div className="space-y-4 animate-scale-in flex-1 flex flex-col justify-between">
+                                        {!quizCompleted ? (
+                                            <div className="space-y-4">
+                                                <div className="flex justify-between items-center text-[10px] font-extrabold text-slate-500 uppercase tracking-widest border-b border-slate-150 pb-2">
+                                                    <span>CÂU HỎI {quizIndex + 1}/{lessonData.quiz.length}</span>
+                                                    <span>ĐIỂM: {quizScore}/{lessonData.quiz.length}</span>
+                                                </div>
+
+                                                <h4 className="text-sm font-bold text-slate-800 leading-relaxed">
+                                                    {lessonData.quiz[quizIndex].question}
+                                                </h4>
+
+                                                <div className="space-y-2">
+                                                    {lessonData.quiz[quizIndex].options.map((opt, idx) => {
+                                                        const isSelected = selectedAnswer === idx;
+                                                        const isCorrect = idx === lessonData.quiz[quizIndex].correct;
+                                                        const optionLetters = ["A", "B", "C", "D"];
+                                                        
+                                                        let btnStyle = "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 hover:border-slate-350";
+                                                        if (selectedAnswer !== null) {
+                                                            if (isCorrect) {
+                                                                btnStyle = "border-green-300 bg-green-50/70 text-green-800 shadow-sm shadow-green-100";
+                                                            } else if (isSelected) {
+                                                                btnStyle = "border-red-300 bg-red-50/70 text-red-800 shadow-sm shadow-red-100";
+                                                            } else {
+                                                                btnStyle = "border-slate-100 opacity-60 text-slate-400";
+                                                            }
+                                                        }
+
+                                                        return (
+                                                            <button
+                                                                key={idx}
+                                                                disabled={selectedAnswer !== null}
+                                                                onClick={() => handleQuizAnswer(idx)}
+                                                                className={`w-full text-left p-3.5 rounded-2xl border text-xs font-bold leading-relaxed transition-all flex items-center justify-between gap-3 ${btnStyle}`}
+                                                            >
+                                                                <div className="flex items-center gap-3">
+                                                                    <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black border transition-all ${
+                                                                        selectedAnswer !== null
+                                                                            ? isCorrect 
+                                                                                ? "bg-green-100 border-green-350 text-green-700" 
+                                                                                : isSelected 
+                                                                                    ? "bg-red-100 border-red-350 text-red-700" 
+                                                                                    : "bg-slate-100 border-slate-200 text-slate-400"
+                                                                            : "bg-slate-150 border-slate-250 text-slate-650"
+                                                                    }`}>
+                                                                        {optionLetters[idx]}
+                                                                    </span>
+                                                                    <span>{opt}</span>
+                                                                </div>
+                                                                {selectedAnswer !== null && isCorrect && <Icon name="check-circle" size={14} className="text-green-500 flex-shrink-0" />}
+                                                                {selectedAnswer !== null && isSelected && !isCorrect && <Icon name="x-circle" size={14} className="text-red-500 flex-shrink-0" />}
+                                                            </button>
+                                                        );
+                                                    })}
+                                                </div>
+
+                                                {showExplanation && (
+                                                    <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-[11px] leading-relaxed font-semibold text-slate-600 space-y-1 animate-scale-in">
+                                                        <span className="text-[9px] text-teal-400 uppercase font-black tracking-widest block flex items-center gap-1">
+                                                            <Icon name="info" size={10} /> Giải thích khoa học:
+                                                        </span>
+                                                        <p>{lessonData.quiz[quizIndex].explain}</p>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        ) : (
+                                            <div className="text-center py-8 space-y-4 animate-scale-in">
+                                                <Icon name="trophy" size={48} className="text-yellow-500 mx-auto" />
+                                                <div className="space-y-1">
+                                                    <h4 className="font-extrabold text-sm text-teal-900">Hoàn thành Trắc nghiệm!</h4>
+                                                    <p className="text-[11px] text-slate-500 font-medium">Bạn đã trả lời đúng {quizScore}/{lessonData.quiz.length} câu hỏi bám sát Bài 30.</p>
+                                                </div>
+                                                <div className="text-2xl font-black text-teal-400">
+                                                    {Math.round((quizScore / lessonData.quiz.length) * 100)}% Chính Xác
+                                                </div>
+                                                <button
+                                                    onClick={resetQuiz}
+                                                     className="px-6 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl text-xs transition-all shadow-md shadow-teal-700/10"
+                                                 >
+                                                     Luyện tập lại
+                                                 </button>
+                                             </div>
+                                         )}
+
+                                         {selectedAnswer !== null && !quizCompleted && (
+                                             <button
+                                                 onClick={nextQuizQuestion}
+                                                 className="w-full py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-md shadow-teal-700/15"
+                                             >
+                                                 Tiếp tục <Icon name="arrow-right" size={14} />
+                                             </button>
+                                         )}
+                                     </div>
+                                 )}
+
+                                 {/* ---------------- TAB 1: BÀI TẬP KÉO THẢ ---------------- */}
+                                 {sidebarTab === "dragdrop" && (
+                                     <div className="space-y-4 animate-scale-in flex-1 flex flex-col justify-between">
+                                         {dragActiveRound < 3 ? (
+                                             <div className="space-y-4">
+                                                 <div className="flex justify-between items-center text-[10px] font-extrabold text-slate-500 uppercase tracking-widest border-b border-slate-150 pb-2">
+                                                     <span>BÀI TẬP GHÉP CẶP VAI TRÒ</span>
+                                                     <span>VÒNG {dragActiveRound + 1}/3</span>
+                                                 </div>
+
+                                                 {/* Round targets */}
+                                                 <div className="space-y-3.5">
+                                                     {currentRoundSystems.map((sys) => {
+                                                         const organSlotKey = sys.id + "_organ";
+                                                         const roleSlotKey = sys.id + "_role";
+                                                         
+                                                         const placedOrgan = dragPlacements[organSlotKey];
+                                                         const placedRole = dragPlacements[roleSlotKey];
+                                                         
+                                                         const isOrganError = dragChecked && dragErrors[organSlotKey];
+                                                         const isRoleError = dragChecked && dragErrors[roleSlotKey];
+                                                         
+                                                         return (
+                                                             <div key={sys.id} className="p-3 bg-slate-50/50 border border-slate-200 rounded-2xl space-y-2.5 transition-all shadow-sm hover:shadow" style={{ borderLeft: `4px solid ${sys.accent}` }}>
+                                                                 <div className="flex items-center gap-2 border-b border-slate-150 pb-1.5">
+                                                                     <span className="w-2 h-2 rounded-full" style={{ backgroundColor: sys.accent }}></span>
+                                                                     <span className="font-black text-xs text-slate-800">{sys.name}</span>
+                                                                 </div>
+                                                                 
+                                                                 {/* Organ Slot */}
+                                                                 <div className="space-y-1">
+                                                                     <span className="text-[9px] text-slate-500 font-extrabold uppercase tracking-wider block">Cơ quan thành phần:</span>
+                                                                     {placedOrgan ? (
+                                                                         <div className={`p-2.5 rounded-xl text-xs font-semibold flex items-center justify-between transition-all shadow-sm ${
+                                                                             dragChecked 
+                                                                             ? isOrganError 
+                                                                                 ? "bg-red-50 border border-red-300 text-red-800"
+                                                                                 : "bg-emerald-50 border border-emerald-300 text-emerald-800"
+                                                                             : "bg-slate-50 border border-slate-200 text-slate-700 hover:border-slate-350"
+                                                                         }`}>
+                                                                             <span className="line-clamp-2 leading-relaxed">{placedOrgan.text}</span>
+                                                                             <button 
+                                                                                 onClick={() => handleRemoveFromSlot(organSlotKey)}
+                                                                                 className="p-1 hover:bg-slate-200 rounded-lg text-slate-500 hover:text-slate-750 transition-colors"
+                                                                             >
+                                                                                 <Icon name="x" size={12} />
+                                                                             </button>
+                                                                         </div>
+                                                                     ) : (
+                                                                         <div 
+                                                                             onClick={() => handleSlotClick(organSlotKey, "organ")}
+                                                                             className={`p-2.5 rounded-xl border border-dashed text-[11px] text-center font-bold cursor-pointer transition-all ${
+                                                                                 selectedTrayItem && selectedTrayItem.type === "organ"
+                                                                                 ? "border-teal-400 bg-teal-50 text-teal-700 animate-pulse scale-[1.01]"
+                                                                                 : "border-slate-200 bg-slate-100/50 text-slate-400 hover:bg-slate-100/80 hover:text-slate-550"
+                                                                             }`}
+                                                                         >
+                                                                             {selectedTrayItem && selectedTrayItem.type === "organ" 
+                                                                                 ? "🎯 Click để đặt" 
+                                                                                 : "Chọn cơ quan ở bảng dưới"}
+                                                                         </div>
+                                                                     )}
+                                                                 </div>
+
+                                                                 {/* Role Slot */}
+                                                                 <div className="space-y-1">
+                                                                     <span className="text-[9px] text-slate-500 font-extrabold uppercase tracking-wider block">Vai trò chính:</span>
+                                                                     {placedRole ? (
+                                                                         <div className={`p-2.5 rounded-xl text-xs font-semibold flex items-center justify-between transition-all shadow-sm ${
+                                                                             dragChecked 
+                                                                             ? isRoleError 
+                                                                                 ? "bg-red-50 border border-red-300 text-red-800"
+                                                                                 : "bg-emerald-50 border border-emerald-300 text-emerald-800"
+                                                                             : "bg-slate-50 border border-slate-200 text-slate-700 hover:border-slate-350"
+                                                                         }`}>
+                                                                             <span className="line-clamp-2 leading-relaxed">{placedRole.text}</span>
+                                                                             <button 
+                                                                                 onClick={() => handleRemoveFromSlot(roleSlotKey)}
+                                                                                 className="p-1 hover:bg-slate-200 rounded-lg text-slate-500 hover:text-slate-750 transition-colors"
+                                                                             >
+                                                                                 <Icon name="x" size={12} />
+                                                                             </button>
+                                                                         </div>
+                                                                     ) : (
+                                                                         <div 
+                                                                             onClick={() => handleSlotClick(roleSlotKey, "role")}
+                                                                             className={`p-2.5 rounded-xl border border-dashed text-[11px] text-center font-bold cursor-pointer transition-all ${
+                                                                                 selectedTrayItem && selectedTrayItem.type === "role"
+                                                                                 ? "border-teal-400 bg-teal-50 text-teal-700 animate-pulse scale-[1.01]"
+                                                                                 : "border-slate-200 bg-slate-100/50 text-slate-400 hover:bg-slate-100/80 hover:text-slate-550"
+                                                                             }`}
+                                                                         >
+                                                                             {selectedTrayItem && selectedTrayItem.type === "role" 
+                                                                                 ? "🎯 Click để đặt" 
+                                                                                 : "Chọn vai trò ở bảng dưới"}
+                                                                         </div>
+                                                                     )}
+                                                                 </div>
+                                                             </div>
+                                                         );
+                                                     })}
+                                                 </div>
+
+                                                {/* Tray Pool */}
+                                                <div className="space-y-2.5 pt-2 border-t border-slate-150">
+                                                    <span className="text-[10px] text-slate-550 font-extrabold uppercase tracking-widest block">Các mảnh ghép cần phân loại:</span>
+                                                    
+                                                    {dragPool.length > 0 ? (
+                                                        <div className="flex flex-col gap-2 max-h-[160px] overflow-y-auto custom-scrollbar pr-1 animate-scale-in">
+                                                            {dragPool.map((item) => {
+                                                                const isSelected = selectedTrayItem && selectedTrayItem.id === item.id;
+                                                                return (
+                                                                    <div
+                                                                        key={item.id}
+                                                                        onClick={() => handleTrayItemClick(item)}
+                                                                        className={`p-2 rounded-xl text-xs font-semibold cursor-pointer border transition-all ${
+                                                                            isSelected
+                                                                            ? "border-teal-500 bg-teal-50 text-teal-700 shadow-md shadow-teal-500/10 scale-[1.01]"
+                                                                            : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                                                                        }`}
+                                                                    >
+                                                                        <div className="flex items-center gap-2">
+                                                                            <span className={`text-[8px] font-black uppercase px-1.5 py-0.5 rounded ${
+                                                                                item.type === "organ" ? "bg-amber-950/40 text-amber-700 border border-amber-800/30" : "bg-purple-50 text-purple-700 border border-purple-200"
+                                                                            }`}>
+                                                                                {item.type === "organ" ? "Cơ quan" : "Vai trò"}
+                                                                            </span>
+                                                                            <span className="line-clamp-2 leading-relaxed">{item.text}</span>
+                                                                        </div>
+                                                                    </div>
+                                                                );
+                                                            })}
+                                                        </div>
+                                                    ) : (
+                                                        <div className="text-center py-3 text-xs text-slate-650 font-bold border border-dashed border-slate-200 rounded-xl bg-slate-50">
+                                                            Tất cả các mảnh ghép đã được xếp vào các ô! Nhấn kiểm tra bên dưới.
+                                                        </div>
+                                                    )}
+                                                </div>
+
+                                                {/* Action panel */}
+                                                <div className="pt-2 border-t border-slate-150">
+                                                    {!dragChecked ? (
+                                                        <button
+                                                            disabled={isCurrentRoundIncomplete}
+                                                            onClick={handleCheckRound}
+                                                            className={`w-full py-2.5 font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition-all ${
+                                                                isCurrentRoundIncomplete
+                                                                ? "bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed"
+                                                                : "bg-teal-600 hover:bg-teal-700 text-white shadow-md shadow-teal-700/15"
+                                                            }`}
+                                                        >
+                                                            <Icon name="check-circle" size={14} /> Kiểm tra vòng này
+                                                        </button>
+                                                    ) : (
+                                                        <div className="flex gap-2">
+                                                            {Object.values(dragErrors).some(v => v === true) ? (
+                                                                <button
+                                                                    onClick={() => {
+                                                                        // Reset incorrect ones
+                                                                        const nextPlacements = { ...dragPlacements };
+                                                                        const nextPool = [ ...dragPool ];
+                                                                        Object.keys(dragErrors).forEach((key) => {
+                                                                            if (dragErrors[key]) {
+                                                                                const item = nextPlacements[key];
+                                                                                if (item) {
+                                                                                    nextPool.push(item);
+                                                                                    nextPlacements[key] = null;
+                                                                                }
+                                                                            }
+                                                                        });
+                                                                        setDragPlacements(nextPlacements);
+                                                                        setDragPool(nextPool);
+                                                                        setDragErrors({});
+                                                                        setDragChecked(false);
+                                                                    }}
+                                                                    className="flex-1 py-2.5 bg-red-50 border border-red-300 text-red-750 hover:bg-red-100 font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition-all"
+                                                                >
+                                                                    <Icon name="refresh-cw" size={14} /> Xếp lại ô sai
+                                                                </button>
+                                                            ) : (
+                                                                <button
+                                                                    onClick={() => setupDragRound(dragActiveRound + 1)}
+                                                                    className="flex-1 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-md shadow-teal-700/15 transition-all animate-bounce"
+                                                                >
+                                                                    Vòng tiếp theo <Icon name="arrow-right" size={14} />
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <div className="text-center py-8 space-y-4 animate-scale-in">
+                                                <Icon name="medal" size={48} className="text-yellow-500 mx-auto" />
+                                                <div className="space-y-1">
+                                                    <h4 className="font-extrabold text-sm text-teal-900">Hoàn thành bài kéo thả!</h4>
+                                                    <p className="text-[11px] text-slate-500 font-medium">Bạn đã hoàn thành ghép cặp vai trò các hệ cơ quan.</p>
+                                                </div>
+                                                <div className="text-2xl font-black text-teal-400">
+                                                    {totalCorrectPlacements}/16 Điểm
+                                                </div>
+                                                <button
+                                                    onClick={resetDragGame}
+                                                    className="px-6 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl text-xs transition-all shadow-md shadow-teal-700/10"
+                                                >
+                                                    Chơi lại
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+
+                            </div>
+                        </div>
+
+                    </main>
+
+                    {/* Footer */}
+                    <footer className="bg-white border-t border-slate-100 p-4 text-center text-[10px] text-slate-500 font-extrabold uppercase tracking-widest mt-6 shadow-sm">
+                        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+                            <p>© KHTN 8 - Bài giảng Tương tác Sinh học 8</p>
+                            <p>Thiết kế cho hoạt động tự học giải phẫu cơ thể người</p>
+                        </div>
+                    </footer>
+
+                    {/* Image Zoom Modal overlay */}
+                    {activeModalImg && (
+                        <div 
+                            className="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[999] flex items-center justify-center p-4 animate-fade-in"
+                            onClick={() => setActiveModalImg(null)}
+                        >
+                            <div 
+                                className="bg-slate-900 border border-slate-850 max-w-3xl w-full rounded-3xl overflow-hidden shadow-2xl p-4 space-y-4 animate-scale-in"
+                                onClick={(e) => e.stopPropagation()}
+                            >
+                                <div className="flex justify-between items-center border-b border-slate-800 pb-3">
+                                    <h3 className="font-extrabold text-sm text-slate-100 flex items-center gap-2">
+                                        <Icon name="image" className="text-teal-400" size={16} />
+                                        {activeModalImg.title}
+                                    </h3>
+                                    <button 
+                                        onClick={() => setActiveModalImg(null)}
+                                        className="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-xl text-slate-400 hover:text-white transition-colors"
+                                    >
+                                        <Icon name="x" size={16} />
+                                    </button>
+                                </div>
+                                <div className="flex justify-center items-center bg-slate-950 rounded-2xl p-2 border border-slate-850 overflow-hidden max-h-[70vh]">
+                                    <img src={activeModalImg.src} alt={activeModalImg.title} className="max-w-full max-h-[60vh] object-contain rounded-lg" />
+                                </div>
+                                <div className="text-center text-xs text-slate-500 font-semibold">
+                                    Click bất kỳ đâu bên ngoài hoặc nhấn nút đóng để quay lại mô hình động
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<BiologyLessonApp />);
+    </script>
+</body>
+</html>

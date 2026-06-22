@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KHTN 8: Bài 30 - Khái quát về cơ thể người (Mô phỏng lớp cắt)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <!-- Babel for JSX (Stable v7) -->
+    <script src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Be Vietnam Pro', sans-serif; }
+        
+        @keyframes fade-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fade-in 0.4s ease-out forwards; }
+        
+        @keyframes scale-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+        .animate-scale-in { animation: scale-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+        }
+        .animate-heartbeat { animation: heartbeat 1.3s infinite ease-in-out; }
+
+        @keyframes scan-glow {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.75; }
+        }
+        .animate-scan { animation: scan-glow 2.5s infinite ease-in-out; }
+
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 5px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen selection:bg-teal-500/30 selection:text-teal-200">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+        
+        const Icon = ({ name, size = 20, className = "" }) => {
+            useEffect(() => {
+                if (window.lucide) window.lucide.createIcons();
+            });
+            return <i data-lucide={name} width={size} height={size} className={className}></i>;
+        };
+
+        // --- CẤU TRÚC DỮ LIỆU BÀI 30 ---
+        const lessonData = {
+            title: "Bài 30: Khái quát về cơ thể người",
+            teacher: "Lò Linh Chi",
+            subject: "Khoa học Tự nhiên 8 (Sinh học)",
+            
+            // 5 Lớp cấu tạo cơ thể người từ ngoài vào trong
+            layers: [
+                {
+                    id: "da",
+                    name: "Lớp 1: Lớp Da ngoài cùng",
+                    icon: "shield-alert",
+                    color: "border-pink-500 bg-pink-950/20 text-pink-400",
+                    activeBadge: "bg-pink-600 text-white",
+                    intro: "Lớp da bao bọc toàn bộ cơ thể, ngăn cách môi trường bên trong với môi trường bên ngoài, bảo vệ cơ thể chống lại các tác nhân có hại vật lý, hóa học và sinh học.",
+                    details: {
+                        anatomy: "Cơ thể người được chia thành 3 phần chính bên ngoài:",
+                        parts: [
+                            { id: "head_neck", label: "Phần Đầu & Cổ", desc: "Chứa não bộ - trung tâm chỉ huy điều khiển, các giác quan chính như mắt, tai, mũi và phần đầu của đường thở, đường ăn." },
+                            { id: "body", label: "Phần Thân", desc: "Được chia tách bởi cơ hoành thành khoang ngực (tim, phổi) và khoang bụng (dạ dày, gan, ruột, thận, cơ quan sinh sản...)." },
+                            { id: "limbs", label: "Phần Chi (Tay & Chân)", desc: "Hai tay linh hoạt giúp cầm nắm, lao động sản xuất; Hai chân vững chắc giúp nâng đỡ toàn bộ khối lượng cơ thể và di chuyển linh hoạt." }
+                        ]
+                    }
+                },
+                {
+                    id: "mo",
+                    name: "Lớp 2: Lớp Mỡ dưới da",
+                    icon: "layers",
+                    color: "border-amber-500 bg-amber-950/20 text-amber-400",
+                    activeBadge: "bg-amber-600 text-white",
+                    intro: "Lớp mỡ (Adipose) nằm ngay dưới da, phân bố khắp toàn thân với mật độ khác nhau tùy vùng cơ thể.",
+                    details: {
+                        roles: [
+                            { title: "Cách nhiệt & Giữ ấm", desc: "Ngăn sự thất thoát nhiệt ra môi trường, duy trì thân nhiệt ổn định 37°C." },
+                            { title: "Dự trữ năng lượng", desc: "Là nguồn dự trữ lipid (chất béo) dồi dào của cơ thể phục vụ các hoạt động sống lâu dài." },
+                            { title: "Bảo vệ cơ học", desc: "Giảm lực tác động từ va chạm cơ học bên ngoài, bảo vệ mạch máu và cơ quan nông." }
+                        ]
+                    }
+                },
+                {
+                    id: "co",
+                    name: "Lớp 3: Lớp Cơ bám xương",
+                    icon: "zap",
+                    color: "border-red-500 bg-red-950/20 text-red-400",
+                    activeBadge: "bg-red-600 text-white",
+                    intro: "Hệ cơ bám xương (cơ vân) cấu tạo chủ yếu từ các sợi cơ dài có khả năng co dãn linh hoạt dưới sự điều khiển của hệ thần kinh.",
+                    details: {
+                        roles: [
+                            { title: "Sinh lực & Vận động", desc: "Co dãn tác động lên hệ thống xương khớp tạo nên các cử động chạy, nhảy, cầm nắm, biểu cảm khuôn mặt." },
+                            { title: "Định hình tư thế", desc: "Giúp giữ cơ thể thăng bằng, duy trì các tư thế đứng, ngồi và bảo vệ lồng ngực, ổ bụng." },
+                            { title: "Sinh nhiệt", desc: "Hoạt động co cơ tiêu thụ năng lượng và tỏa nhiệt lượng giúp làm ấm cơ thể khi trời lạnh." }
+                        ]
+                    }
+                },
+                {
+                    id: "xuong",
+                    name: "Lớp 4: Lớp Khung Xương",
+                    icon: "bone",
+                    color: "border-slate-400 bg-slate-800/40 text-slate-300",
+                    activeBadge: "bg-slate-500 text-white",
+                    intro: "Khung xương cấu tạo từ hơn 200 xương liên kết với nhau qua các khớp xương, tạo nên bộ khung cứng cáp nâng đỡ cơ thể.",
+                    details: {
+                        roles: [
+                            { title: "Nâng đỡ & Định hình", desc: "Tạo hình dáng cơ thể, là điểm tựa vững chắc cho các cơ bám vào để di chuyển." },
+                            { title: "Bảo vệ nội quan", desc: "Hộp sọ bảo vệ não; Lồng ngực bảo vệ tim, phổi; Xương chậu bảo vệ cơ quan sinh sản bên dưới." },
+                            { title: "Sinh máu & Khoáng chất", desc: "Tủy xương sản sinh các tế bào máu mới; Xương là kho lưu trữ canxi và phốt pho lớn nhất cơ thể." }
+                        ]
+                    }
+                },
+                {
+                    id: "noiquan",
+                    name: "Lớp 5: Nội quan & Hệ cơ quan",
+                    icon: "activity",
+                    color: "border-teal-500 bg-teal-950/20 text-teal-400",
+                    activeBadge: "bg-teal-600 text-white",
+                    intro: "Chứa các cơ quan nội tạng chính thực hiện các quá trình sinh lý phức tạp giúp cơ thể sinh trưởng, phát triển ổn định.",
+                    organs: [
+                        { id: "brain", name: "Não bộ", system: "Hệ thần kinh", role: "Trung tâm điều khiển hệ thần kinh, thu nhận kích thích, điều hòa và điều khiển hoạt động của các cơ quan giúp cơ thể thích nghi với môi trường.", structure: "Não bộ, tủy sống, dây thần kinh và hạch thần kinh.", accent: "#a855f7" },
+                        { id: "heart", name: "Quả tim", system: "Hệ tuần hoàn", role: "Co bóp liên tục để bơm đẩy máu chảy qua hệ thống mạch máu, vận chuyển chất dinh dưỡng, oxygen, hormone đến tế bào và mang chất thải đến cơ quan bài tiết.", structure: "Tim và hệ thống các mạch máu (động mạch, tĩnh mạch, mao mạch).", accent: "#ef4444" },
+                        { id: "lungs", name: "Hai lá phổi", system: "Hệ hô hấp", role: "Thực hiện trao đổi khí giữa cơ thể và môi trường ngoài, hấp thụ oxygen từ không khí vào máu và thải carbon dioxide từ máu ra ngoài.", structure: "Đường dẫn khí (mũi, họng, thanh quản, khí quản, phế quản) và hai lá phổi.", accent: "#06b6d4" },
+                        { id: "stomach", name: "Dạ dày", system: "Hệ tiêu hóa", role: "Co bóp nhào trộn và tiết dịch vị giúp tiêu hóa hóa học, phân giải thức ăn thành dạng lỏng dễ hấp thụ.", structure: "Ống tiêu hóa (miệng, thực quản, dạ dày, ruột, hậu môn) và tuyến tiêu hóa (gan, tuyến tụy, tuyến nước bọt...).", accent: "#f97316" },
+                        { id: "liver", name: "Lá gan", system: "Hệ tiêu hóa", role: "Tiết dịch mật hỗ trợ tiêu hóa chất béo, lọc bỏ độc chất ra khỏi máu, chuyển hóa và lưu trữ năng lượng.", structure: "Thuộc nhóm Tuyến tiêu hóa trong Hệ tiêu hóa.", accent: "#b45309" },
+                        { id: "intestines", name: "Hệ Ruột", system: "Hệ tiêu hóa", role: "Ruột non hấp thụ toàn bộ chất dinh dưỡng vào vòng tuần hoàn máu; Ruột già hấp thụ nước dư thừa và tạo chất cặn bã thải ra hậu môn.", structure: "Ruột non, ruột già và trực tràng.", accent: "#ea580c" },
+                        { id: "kidneys", name: "Hai quả thận", system: "Hệ bài tiết", role: "Lọc các chất thải độc hại từ máu (urea, uric acid...) và nước thừa để tạo thành nước tiểu và đào thải ra ngoài.", structure: "Thận, ống dẫn nước tiểu, bóng đái và ống đái.", accent: "#eab308" }
+                    ]
+                }
+            ],
+
+            // 9 Hệ cơ quan chính theo sách giáo khoa để đối chiếu
+            systems: [
+                { id: "sys_vandung", name: "Hệ vận động", organs: "Cơ bám xương, xương, khớp", role: "Định hình cơ thể, bảo vệ nội quan, giúp cơ thể cử động và di chuyển.", accent: "#94a3b8" },
+                { id: "sys_tuanhoan", name: "Hệ tuần hoàn", organs: "Tim và mạch máu", role: "Vận chuyển chất dinh dưỡng, oxygen, hormone đến tế bào và chuyển chất thải từ tế bào đến cơ quan bài tiết.", accent: "#ef4444" },
+                { id: "sys_hohap", name: "Hệ hô hấp", organs: "Mũi, họng, thanh quản, khí quản, phế quản và hai lá phổi", role: "Giúp cơ thể lấy khí oxygen từ môi trường và thải khí carbon dioxide ra khỏi cơ thể.", accent: "#06b6d4" },
+                { id: "sys_tieuhoa", name: "Hệ tiêu hóa", organs: "Miệng, thực quản, dạ dày, ruột, hậu môn, gan, mật, tụy", role: "Biến đổi thức ăn thành chất dinh dưỡng mà cơ thể hấp thụ được và đào thải chất cặn bã.", accent: "#f97316" },
+                { id: "sys_baitiet", name: "Hệ bài tiết", organs: "Thận, da, phổi (thận đóng vai trò lọc máu chính)", role: "Lọc các chất thải có hại cho cơ thể từ máu và thải ra ngoài môi trường.", accent: "#eab308" },
+                { id: "sys_thankinh", name: "Hệ thần kinh", organs: "Não bộ, tủy sống, dây thần kinh, hạch thần kinh", role: "Thu nhận kích thích, điều khiển và điều hòa mọi hoạt động sinh lý giúp cơ thể thích nghi.", accent: "#a855f7" },
+                { id: "sys_noitiet", name: "Hệ nội tiết", organs: "Tuyến yên, tuyến giáp, tuyến thượng thận, tuyến tụy...", role: "Điều hòa hoạt động của các cơ quan thông qua các hormone đổ trực tiếp vào máu.", accent: "#ec4899" },
+                { id: "sys_giacquan", name: "Các Giác quan", organs: "Thị giác (mắt), thính giác (tai), vị giác, khứu giác, xúc giác", role: "Giúp cơ thể nhận biết và cảm nhận thế giới xung quanh.", accent: "#10b981" },
+                { id: "sys_sinhduc", name: "Hệ sinh dục", organs: "Tinh hoàn, ống dẫn tinh (Nam) / Buồng trứng, ống dẫn trứng (Nữ)", role: "Sinh sản, duy trì nòi giống, thể hiện các đặc tính sinh dục thứ cấp.", accent: "#f43f5e" }
+            ],
+
+            // 8 câu hỏi trắc nghiệm kiểm tra
+            quiz: [
+                {
+                    question: "Thanh quản là một bộ phận thuộc hệ cơ quan nào?",
+                    options: ["Hệ bài tiết", "Hệ hô hấp", "Hệ tiêu hóa", "Hệ tuần hoàn"],
+                    correct: 1,
+                    explain: "Thanh quản là bộ phận nằm trong đường dẫn khí của Hệ hô hấp, nằm ở vị trí nối giữa họng và khí quản."
+                },
+                {
+                    question: "Cơ quan dưới đây không phải nội quan (nằm sâu trong các khoang cơ thể) là:",
+                    options: ["Ruột già", "Mắt", "Thận", "Gan"],
+                    correct: 1,
+                    explain: "Ruột già, thận, gan là các nội quan nằm trong khoang bụng. Mắt là bộ phận nằm ở ngoài cơ thể thuộc cơ quan giác quan (thị giác)."
+                },
+                {
+                    question: "Hệ vận động bao gồm những bộ phận cấu thành nào?",
+                    options: ["Cơ và xương", "Cơ và ruột", "Xương và mạch máu", "Tim và phổi"],
+                    correct: 0,
+                    explain: "Hệ vận động ở người được cấu tạo từ hai thành phần chính: Cơ bám xương (hệ vận động chủ động) và xương khớp (hệ vận động thụ động)."
+                },
+                {
+                    question: "Hệ cơ quan nào đóng vai trò vận chuyển chất dinh dưỡng, khí oxygen đến toàn bộ tế bào trong cơ thể?",
+                    options: ["Hệ bài tiết", "Hệ hô hấp", "Hệ tiêu hóa", "Hệ tuần hoàn"],
+                    correct: 3,
+                    explain: "Hệ tuần hoàn (tim và hệ mạch máu) thực hiện chức năng vận chuyển máu mang dưỡng chất và khí thở cung cấp cho mọi tế bào."
+                },
+                {
+                    question: "Cấu trúc mặt cắt cơ thể người từ ngoài vào trong được sắp xếp theo trình tự nào?",
+                    options: [
+                        "Da → Cơ → Mỡ dưới da → Xương → Nội quan",
+                        "Da → Mỡ dưới da → Cơ → Xương → Nội quan",
+                        "Da → Mỡ dưới da → Xương → Cơ → Nội quan",
+                        "Da → Xương → Cơ → Mỡ dưới da → Nội quan"
+                    ],
+                    correct: 1,
+                    explain: "Thứ tự sắp xếp đúng từ ngoài vào trong: Lớp da bảo vệ → Lớp mỡ dưới da → Lớp cơ bám xương → Khung xương nâng đỡ → Khoang chứa các nội quan."
+                },
+                {
+                    question: "Cơ quan nào đóng vai trò chủ chốt để lọc các chất thải có hại ra khỏi máu để tạo nước tiểu?",
+                    options: ["Dạ dày", "Phổi", "Thận", "Gan"],
+                    correct: 2,
+                    explain: "Hai quả thận thuộc hệ bài tiết đảm nhận vai trò liên tục lọc máu, giữ lại chất hữu ích và đào thải các chất độc hại qua nước tiểu."
+                },
+                {
+                    question: "Hệ cơ quan nào điều hòa hoạt động của cơ thể bằng các chất hóa học đặc hiệu gọi là hormone?",
+                    options: ["Hệ thần kinh", "Hệ tuần hoàn", "Hệ nội tiết", "Hệ sinh dục"],
+                    correct: 2,
+                    explain: "Hệ nội tiết điều hòa hoạt động của các cơ quan thông qua các tuyến nội tiết tiết ra hormone đổ trực tiếp vào dòng tuần hoàn máu."
+                },
+                {
+                    question: "Phát biểu nào sau đây nói đúng về sự phối hợp hoạt động của các hệ cơ quan?",
+                    options: [
+                        "Các hệ cơ quan hoạt động độc lập, không liên quan đến nhau.",
+                        "Chỉ có hệ thần kinh điều khiển, các hệ khác không phản ứng lại.",
+                        "Các hệ cơ quan hoạt động thống nhất, phối hợp chặt chẽ nhờ sự điều hòa của hệ thần kinh và hệ nội tiết.",
+                        "Hệ tiêu hóa là trung tâm điều hòa mọi hoạt động trong cơ thể."
+                    ],
+                    correct: 2,
+                    explain: "Cơ thể người là một khối thống nhất. Mọi cơ quan phối hợp đồng bộ dưới sự chỉ huy trực tiếp của Hệ thần kinh và điều hòa thể dịch của Hệ nội tiết."
+                }
+            ],
+
+            // Trò chơi gọi tên cơ quan
+            namingGame: [
+                { id: "brain", name: "Não bộ", sysId: "sys_thankinh", hint: "Nằm trong hộp sọ phần đầu, là trung tâm điều khiển hệ thần kinh." },
+                { id: "lungs", name: "Hai lá phổi", sysId: "sys_hohap", hint: "Nằm trong khoang ngực, thực hiện hấp thụ oxygen và đào thải CO2." },
+                { id: "heart", name: "Quả tim", sysId: "sys_tuanhoan", hint: "Nằm lệch trái khoang ngực, co bóp liên tục để bơm đẩy tuần hoàn máu." },
+                { id: "stomach", name: "Dạ dày", sysId: "sys_tieuhoa", hint: "Nằm trong khoang bụng, co bóp nhào trộn và phân giải thức ăn." },
+                { id: "kidneys", name: "Hai quả thận", sysId: "sys_baitiet", hint: "Hình hạt đậu nằm hai bên cột sống thắt lưng, lọc máu tạo nước tiểu." },
+                { id: "liver", name: "Lá gan", sysId: "sys_tieuhoa", hint: "Cơ quan nội tạng lớn nhất, thực hiện thải độc và tiết mật." }
+            ]
+        };
+
+        // --- BÀI GIẢNG ĐỘNG COMPONENT ---
+        const BiologyLessonApp = () => {
+            const [activeLayer, setActiveLayer] = useState("da"); // da | mo | co | xuong | noiquan
+            
+            // Sub-selection states
+            const [selectedPart, setSelectedPart] = useState("head_neck"); // head_neck | body | limbs (for da layer)
+            const [selectedOrgan, setSelectedOrgan] = useState("brain"); // brain | heart | lungs | stomach | kidneys | intestines | liver
+            const [highlightedSystem, setHighlightedSystem] = useState(null); // system filter for organ view
+            
+            // Sidebar Mode
+            const [sidebarTab, setSidebarTab] = useState("explore"); // explore | quiz | game
+
+            // Modal for Image zoom
+            const [activeModalImg, setActiveModalImg] = useState(null);
+
+            // 3D perspective rotation state
+            const [rotation, setRotation] = useState({ x: 0, y: 0 });
+
+            // Visualizer Mode: "3d" (BioDigital iframe) | "layers" (Interactive SVG layers)
+            const [visualizerMode, setVisualizerMode] = useState("3d");
+
+            // Quiz States
+            const [quizIndex, setQuizIndex] = useState(0);
+            const [selectedAnswer, setSelectedAnswer] = useState(null);
+            const [showExplanation, setShowExplanation] = useState(false);
+            const [quizScore, setQuizScore] = useState(0);
+            const [quizCompleted, setQuizCompleted] = useState(false);
+
+            // Game States
+            const [gameIndex, setGameIndex] = useState(0);
+            const [gameScore, setGameScore] = useState(0);
+            const [gameStage, setGameStage] = useState("name"); // name | system | result | finished
+            const [chosenGameOrgan, setChosenGameOrgan] = useState(null);
+            const [chosenGameSystem, setChosenGameSystem] = useState(null);
+            const [gameFeedback, setGameFeedback] = useState(null);
+
+            // Layer-specific info retrieval
+            const layerData = lessonData.layers.find(l => l.id === activeLayer);
+
+            // Handle organ clicks in visualizer
+            const handleOrganClick = (organId) => {
+                if (activeLayer !== "noiquan") {
+                    setActiveLayer("noiquan");
+                }
+                setSelectedOrgan(organId);
+                setHighlightedSystem(null);
+            };
+
+            // Quiz reset
+            const resetQuiz = () => {
+                setQuizIndex(0);
+                setSelectedAnswer(null);
+                setShowExplanation(false);
+                setQuizScore(0);
+                setQuizCompleted(false);
+            };
+
+            // Quiz submit answer
+            const handleQuizAnswer = (optionIdx) => {
+                if (selectedAnswer !== null) return;
+                setSelectedAnswer(optionIdx);
+                const isCorrect = optionIdx === lessonData.quiz[quizIndex].correct;
+                if (isCorrect) setQuizScore(prev => prev + 1);
+                setShowExplanation(true);
+            };
+
+            // Quiz next question
+            const nextQuizQuestion = () => {
+                if (quizIndex < lessonData.quiz.length - 1) {
+                    setQuizIndex(prev => prev + 1);
+                    setSelectedAnswer(null);
+                    setShowExplanation(false);
+                } else {
+                    setQuizCompleted(true);
+                }
+            };
+
+            // Game Reset
+            const resetGame = () => {
+                setGameIndex(0);
+                setGameScore(0);
+                setGameStage("name");
+                setChosenGameOrgan(null);
+                setChosenGameSystem(null);
+                setGameFeedback(null);
+            };
+
+            // Game Step 1: Guess organ name
+            const handleGameOrganSelect = (organName) => {
+                setChosenGameOrgan(organName);
+                const currentQuestion = lessonData.namingGame[gameIndex];
+                const isCorrect = organName === currentQuestion.name;
+
+                if (isCorrect) {
+                    setGameFeedback({ correct: true, text: "Đúng rồi! Hãy tiếp tục xác định Hệ cơ quan của cơ quan này." });
+                    setTimeout(() => {
+                        setGameStage("system");
+                        setGameFeedback(null);
+                    }, 1200);
+                } else {
+                    setGameFeedback({ correct: false, text: `Chưa đúng! Đây là "${currentQuestion.name}".` });
+                    setTimeout(() => {
+                        setGameStage("system");
+                        setGameFeedback(null);
+                    }, 1800);
+                }
+            };
+
+            // Game Step 2: Guess organ system
+            const handleGameSystemSelect = (systemId) => {
+                setChosenGameSystem(systemId);
+                const currentQuestion = lessonData.namingGame[gameIndex];
+                const isCorrect = systemId === currentQuestion.sysId;
+
+                const sysObj = lessonData.systems.find(s => s.id === currentQuestion.sysId);
+                
+                if (isCorrect) {
+                    setGameScore(prev => prev + 1);
+                    setGameFeedback({ 
+                        correct: true, 
+                        text: `Chính xác! ${currentQuestion.name} thuộc về ${sysObj.name}.` 
+                    });
+                } else {
+                    setGameFeedback({ 
+                        correct: false, 
+                        text: `Sai rồi! ${currentQuestion.name} thực chất thuộc về ${sysObj.name}.` 
+                    });
+                }
+                setGameStage("result");
+            };
+
+            // Game Next
+            const handleGameNext = () => {
+                if (gameIndex < lessonData.namingGame.length - 1) {
+                    setGameIndex(prev => prev + 1);
+                    setChosenGameOrgan(null);
+                    setChosenGameSystem(null);
+                    setGameStage("name");
+                    setGameFeedback(null);
+                } else {
+                    setGameStage("finished");
+                }
+            };
+
+            // Highlight target organ in Game Mode
+            const currentGameObj = sidebarTab === "game" && gameStage !== "finished" 
+                ? lessonData.namingGame[gameIndex] 
+                : null;
+
+            return (
+                <div className="flex flex-col min-h-screen">
+                    
+                    {/* Header Panel */}
+                    <header className="bg-slate-950 border-b border-slate-800 p-4 sticky top-0 z-50 backdrop-blur-md bg-opacity-95">
+                        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
+                            <div className="flex items-center gap-3">
+                                <div className="bg-gradient-to-tr from-teal-600 to-emerald-400 p-2.5 rounded-2xl shadow-lg shadow-teal-500/10">
+                                    <Icon name="heart-pulse" className="text-white" size={24} />
+                                </div>
+                                <div>
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-[10px] bg-teal-500/10 text-teal-400 font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-md border border-teal-500/20">Sinh học 8</span>
+                                        <span className="text-[10px] bg-slate-800 text-slate-400 font-extrabold px-2.5 py-0.5 rounded-md border border-slate-700">Mô phỏng 3D</span>
+                                    </div>
+                                    <h1 className="text-lg md:text-xl font-black text-slate-100 tracking-tight mt-0.5">{lessonData.title}</h1>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-3">
+                                <div className="text-right hidden sm:block">
+                                    <p className="text-[10px] text-slate-500 font-extrabold uppercase tracking-widest">Thiết kế bài dạy</p>
+                                    <p className="text-xs text-slate-300 font-bold">GV: {lessonData.teacher}</p>
+                                </div>
+                                <div className="bg-slate-900 border border-slate-800 p-2 rounded-xl text-center text-xs font-semibold px-4 flex items-center gap-2 text-emerald-400">
+                                    <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
+                                    Học tập Tương tác
+                                </div>
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* Main Workspace layout */}
+                    <main className="flex-1 max-w-7xl w-full mx-auto p-4 lg:p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch">
+                        
+                        {/* COLUMN 1: Vertical Layer Stepper (Left 3 cols) */}
+                        <div className="md:col-span-3 flex flex-col gap-4">
+                            <div className="bg-slate-950/60 p-4 rounded-3xl border border-slate-800 flex-1 flex flex-col justify-between">
+                                <div className="space-y-4">
+                                    <span className="text-[10px] text-teal-400 font-extrabold uppercase tracking-widest block border-b border-slate-800 pb-2">Các lớp cấu tạo cơ thể</span>
+                                    
+                                    <div className="flex flex-col gap-2 relative">
+                                        {/* Stepper vertical line indicator */}
+                                        <div className="absolute left-6 top-8 bottom-8 w-0.5 bg-slate-800"></div>
+
+                                        {lessonData.layers.map((l, index) => {
+                                            const isActive = activeLayer === l.id;
+                                            return (
+                                                <button
+                                                    key={l.id}
+                                                    onClick={() => {
+                                                        setActiveLayer(l.id);
+                                                        setHighlightedSystem(null);
+                                                    }}
+                                                    className={`relative w-full text-left p-3 rounded-2xl border transition-all flex items-start gap-3.5 z-10 ${
+                                                        isActive 
+                                                        ? 'border-teal-500/50 bg-gradient-to-r from-teal-950/40 to-slate-900 text-white shadow-xl shadow-teal-950/10 scale-[1.02]' 
+                                                        : 'border-slate-800/60 bg-slate-900/40 hover:bg-slate-900/80 text-slate-400'
+                                                    }`}
+                                                >
+                                                    <div className={`p-2 rounded-xl flex-shrink-0 transition-colors ${isActive ? l.activeBadge : 'bg-slate-800'}`}>
+                                                        <Icon name={l.icon} size={16} />
+                                                    </div>
+                                                    <div className="space-y-0.5">
+                                                        <p className={`text-xs font-black transition-colors ${isActive ? 'text-teal-400' : 'text-slate-300'}`}>
+                                                            {l.name}
+                                                        </p>
+                                                        <p className="text-[10px] text-slate-500 font-medium leading-relaxed line-clamp-1">
+                                                            {l.intro}
+                                                        </p>
+                                                    </div>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+
+                                <div className="bg-slate-900/80 border border-slate-800 p-3.5 rounded-2xl text-[11px] leading-relaxed font-semibold text-slate-400 space-y-1.5 mt-6">
+                                    <span className="text-[9px] text-teal-400 uppercase font-black block tracking-widest">Đặc điểm cơ thể:</span>
+                                    Cấu tạo cơ thể người từ ngoài vào trong gồm: <strong>Da → Mỡ → Cơ → Xương → Hệ cơ quan</strong>. Các bộ phận và hệ cơ quan được liên kết phối hợp thống nhất để duy trì hoạt động sống.
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* COLUMN 2: Anatomical Model Visualizer (Center 4 cols) */}
+                        <div className="md:col-span-5 flex flex-col">
+                            <div 
+                                onMouseMove={(e) => {
+                                    if (visualizerMode !== "layers") return;
+                                    const card = e.currentTarget.getBoundingClientRect();
+                                    const x = (e.clientY - card.top - card.height / 2) / 10;
+                                    const y = -(e.clientX - card.left - card.width / 2) / 10;
+                                    setRotation({ x, y });
+                                }}
+                                onMouseLeave={() => setRotation({ x: 0, y: 0 })}
+                                className="bg-slate-950 border border-slate-800 rounded-3xl p-5 shadow-2xl flex-1 flex flex-col justify-between items-center relative overflow-hidden min-h-[480px] transition-transform duration-200 ease-out"
+                                style={visualizerMode === "layers" ? {
+                                    transform: `perspective(1000px) rotateX(${rotation.x}deg) rotateY(${rotation.y}deg)`,
+                                    transformStyle: 'preserve-3d'
+                                } : {}}
+                            >
+                                <span className="absolute top-4 left-4 text-[9px] text-slate-500 font-bold uppercase tracking-wider bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-full flex items-center gap-1.5 z-20">
+                                    <span className="w-1.5 h-1.5 bg-teal-500 rounded-full animate-ping"></span>
+                                    {visualizerMode === "3d" ? "Mô hình 3D BioDigital Live" : "Mô phỏng quét 3D tương tác"}
+                                </span>
+
+                                <div className="absolute top-4 right-4 flex items-center gap-1 bg-slate-900/90 border border-slate-800 p-1 rounded-full z-30">
+                                    <button 
+                                        onClick={() => setVisualizerMode("3d")}
+                                        className={`text-[9px] font-black px-2.5 py-1 rounded-full transition-all duration-200 ${visualizerMode === "3d" ? "bg-teal-500 text-slate-950 shadow-md shadow-teal-500/20" : "text-slate-400 hover:text-slate-200"}`}
+                                    >
+                                        3D Live
+                                    </button>
+                                    <button 
+                                        onClick={() => setVisualizerMode("layers")}
+                                        className={`text-[9px] font-black px-2.5 py-1 rounded-full transition-all duration-200 ${visualizerMode === "layers" ? "bg-teal-500 text-slate-950 shadow-md shadow-teal-500/20" : "text-slate-400 hover:text-slate-200"}`}
+                                    >
+                                        Lớp cắt SVG
+                                    </button>
+                                </div>
+
+                                {visualizerMode === "3d" ? (
+                                    <div className="flex-1 w-full h-full min-h-[380px] rounded-2xl overflow-hidden mt-8 relative border border-slate-800 bg-slate-950" style={{ transform: 'translateZ(10px)' }}>
+                                        <iframe 
+                                            src={(() => {
+                                                switch (activeLayer) {
+                                                    case "noiquan":
+                                                        return "https://human.biodigital.com/widget/?be=2XFs&background.colors=0,0,0,1,0,0,0,1&initial.hand-hint=true&ui-fullscreen=true&ui-center=false&ui-dissect=true&ui-zoom=true&ui-help=true&ui-tools-display=primary&ui-info=true&uaid=3Gk01";
+                                                    case "co":
+                                                        return "https://human.biodigital.com/widget/?be=2b5y&background.colors=0,0,0,1,0,0,0,1&initial.hand-hint=true&ui-fullscreen=true&ui-center=false&ui-dissect=true&ui-zoom=true&ui-help=true&ui-tools-display=primary&ui-info=true&uaid=3Gk01";
+                                                    case "xuong":
+                                                        return "https://human.biodigital.com/widget/?be=2XJE&s=female&background.colors=0,0,0,1,0,0,0,1&initial.hand-hint=true&ui-fullscreen=true&ui-center=false&ui-dissect=true&ui-zoom=true&ui-help=true&ui-tools-display=primary&ui-info=true&uaid=3bEyJ";
+                                                    case "da":
+                                                    case "mo":
+                                                    default:
+                                                        return "https://human.biodigital.com/widget/?be=2b5y&background.colors=0,0,0,1,0,0,0,1&initial.hand-hint=true&ui-fullscreen=true&ui-center=false&ui-dissect=true&ui-zoom=true&ui-help=true&ui-tools-display=primary&ui-info=true&uaid=3Gk01";
+                                                }
+                                            })()}
+                                            width="100%"
+                                            height="100%"
+                                            className="w-full h-full min-h-[380px]"
+                                            style={{ border: 'none' }}
+                                            allowFullScreen
+                                        ></iframe>
+                                    </div>
+                                ) : (
+                                    <div className="flex-1 w-full flex items-center justify-center py-6" style={{ transform: 'translateZ(30px)' }}>
+                                        <svg width="220" height="380" viewBox="0 0 240 400" className="drop-shadow-[0_0_20px_rgba(14,165,233,0.15)]">
+                                        <defs>
+                                            {/* Glowing Effect for Organs/Systems */}
+                                            <filter id="neon-glow" x="-20%" y="-20%" width="140%" height="140%">
+                                                <feGaussianBlur stdDeviation="2.5" result="blur" />
+                                                <feMerge>
+                                                    <feMergeNode in="blur" />
+                                                    <feMergeNode in="SourceGraphic" />
+                                                </feMerge>
+                                            </filter>
+                                            {/* Translucent body gradient */}
+                                            <linearGradient id="body-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                                <stop offset="0%" stopColor="#0f172a" stopOpacity="0.85" />
+                                                <stop offset="100%" stopColor="#1e1b4b" stopOpacity="0.95" />
+                                            </linearGradient>
+                                        </defs>
+
+                                        {/* 1. Symmetrical Human Silhouette */}
+                                        <path 
+                                            d="M120,20 C131,20 140,29 140,40 C140,51 131,60 120,60 C109,60 100,51 100,40 C100,29 109,20 120,20 Z 
+                                               M120,60 C125,60 128,65 130,68 C135,72 142,75 148,78 C158,83 163,92 165,102 C167,112 165,125 160,145 C155,165 148,190 144,210 C143,215 145,220 148,223 C150,225 152,228 152,230 C152,235 145,240 140,240 C135,240 132,245 132,250 C132,280 134,310 134,340 C134,360 136,375 138,385 C139,388 137,390 134,390 C130,390 125,385 122,380 C118,370 116,350 116,330 L116,255 L112,255 L112,330 C112,350 110,370 106,380 C103,385 98,390 94,390 C91,390 89,388 90,385 C92,375 94,360 94,340 C94,310 96,280 96,250 C96,245 93,240 88,240 C83,240 76,235 76,230 C76,228 78,225 80,223 C83,220 85,215 84,210 C80,190 73,165 68,145 C63,125 61,112 63,102 C65,92 70,83 80,78 C86,75 93,72 98,68 C100,65 103,60 120,60 Z" 
+                                            fill={activeLayer === "da" ? "rgba(244, 63, 94, 0.15)" : "url(#body-grad)"} 
+                                            stroke={activeLayer === "da" ? "#f43f5e" : "#0284c7"} 
+                                            strokeWidth={activeLayer === "da" ? "2.5" : "1.5"}
+                                            filter="url(#neon-glow)"
+                                            style={{ transition: 'all 0.3s ease' }}
+                                        />
+
+                                        {/* Skin Layer Interactive Areas */}
+                                        {activeLayer === "da" && (
+                                            <g className="cursor-pointer">
+                                                {/* Head & Neck */}
+                                                <path 
+                                                    d="M120,20 C131,20 140,29 140,40 C140,51 131,60 120,60 C109,60 100,51 100,40 C100,29 109,20 120,20 Z" 
+                                                    fill={selectedPart === "head_neck" ? "rgba(244, 63, 94, 0.25)" : "transparent"} 
+                                                    onClick={() => setSelectedPart("head_neck")}
+                                                />
+                                                {/* Body / Torso */}
+                                                <path 
+                                                    d="M100,60 H140 L145,90 L145,130 L135,220 H105 L95,130 L95,90 Z" 
+                                                    fill={selectedPart === "body" ? "rgba(244, 63, 94, 0.25)" : "transparent"} 
+                                                    onClick={() => setSelectedPart("body")}
+                                                />
+                                                {/* Limbs / Chi */}
+                                                <path 
+                                                    d="M95,90 L70,140 L80,150 L95,130 Z M145,90 L170,140 L160,150 L145,130 Z M105,220 L108,370 H116 L116,240 Z M135,220 L132,370 H124 L124,240 Z" 
+                                                    fill={selectedPart === "limbs" ? "rgba(244, 63, 94, 0.25)" : "transparent"} 
+                                                    onClick={() => setSelectedPart("limbs")}
+                                                />
+                                            </g>
+                                        )}
+
+                                        {/* 2. Lớp MỠ dưới da (Yellow Adipose) */}
+                                        {(activeLayer === "mo" || activeLayer === "all") && (
+                                            <path 
+                                                d="M60,18 C64,18 68,22 68,26 C68,30 64,34 60,34 C56,34 52,30 52,26 C52,22 56,18 60,18 Z M60,39 C63,39 65,41 67,43 C71,46 76,49 79,51 C84,55 87,61 88,68 L77,126 L81,139 L81,145 C81,148 77,153 73,153 C69,153 66,157 66,161 L67,227 L64,227 L61,227 L59,173 L55,173 L53,227 L50,227 L47,227 L48,161 C48,157 45,153 41,153 C37,153 33,148 33,145 L33,139 L37,126 L26,68 C27,61 30,55 35,51 C38,49 43,46 47,43 C49,41 51,39 60,39 Z" 
+                                                transform="scale(1.9) translate(-27, -15)"
+                                                fill={activeLayer === "mo" ? "rgba(234, 179, 8, 0.35)" : "rgba(234, 179, 8, 0.08)"} 
+                                                stroke="#eab308" 
+                                                strokeWidth="1.2"
+                                                filter="url(#neon-glow)"
+                                                style={{ transition: 'all 0.3s ease' }}
+                                            />
+                                        )}
+
+                                        {/* 3. Lớp CƠ bám xương (Red muscle fibers) */}
+                                        {(activeLayer === "co" || activeLayer === "all") && (
+                                            <g opacity={activeLayer === "co" ? 1 : 0.15} style={{ transition: 'all 0.3s ease' }}>
+                                                {/* Deltoid/Arms */}
+                                                <path d="M78,82 L70,120 L66,155 L74,155 L84,115 Z" fill="#ef4444" stroke="#dc2626" strokeWidth="0.8" />
+                                                <path d="M162,82 L170,120 L174,155 L166,155 L156,115 Z" fill="#ef4444" stroke="#dc2626" strokeWidth="0.8" />
+                                                {/* Chest/Pectoralis */}
+                                                <path d="M102,80 C110,85 130,85 138,80 C144,95 142,110 134,115 C124,110 116,110 106,115 C98,110 96,95 102,80 Z" fill="#ef4444" stroke="#dc2626" strokeWidth="0.8" />
+                                                {/* Abdominal/Abs */}
+                                                <rect x="108" y="122" width="24" height="60" rx="3" fill="#fca5a5" stroke="#ef4444" strokeWidth="1" />
+                                                <line x1="120" y1="122" x2="120" y2="182" stroke="#ef4444" strokeWidth="1" />
+                                                <line x1="108" y1="137" x2="132" y2="137" stroke="#ef4444" strokeWidth="0.8" />
+                                                <line x1="108" y1="152" x2="132" y2="152" stroke="#ef4444" strokeWidth="0.8" />
+                                                <line x1="108" y1="167" x2="132" y2="167" stroke="#ef4444" strokeWidth="0.8" />
+                                                {/* Thighs/Legs */}
+                                                <path d="M100,225 L100,290 L95,350 H105 L113,290 L113,225 Z" fill="#ef4444" stroke="#dc2626" strokeWidth="0.8" />
+                                                <path d="M140,225 L140,290 L145,350 H135 L127,290 L127,225 Z" fill="#ef4444" stroke="#dc2626" strokeWidth="0.8" />
+                                            </g>
+                                        )}
+
+                                        {/* 4. Lớp XƯƠNG khớp nâng đỡ (Detailed cream-white skeletal structure matching MSD Manuals reference) */}
+                                        {(activeLayer === "xuong" || activeLayer === "all" || highlightedSystem === "sys_vandung") && (
+                                            <g opacity={(activeLayer === "xuong" || highlightedSystem === "sys_vandung") ? 1 : 0.12} style={{ transition: 'all 0.3s ease' }}>
+                                                {/* Detailed Skull & Facial structure */}
+                                                <path d="M110,36 C110,24 130,24 130,36 C130,42 128,48 126,48 L124,52 L116,52 L114,48 C112,48 110,42 110,36 Z" fill="#f8fafc" stroke="#64748b" strokeWidth="1" />
+                                                <ellipse cx="115" cy="36" rx="2" ry="3" fill="#1e293b" />
+                                                <ellipse cx="125" cy="36" rx="2" ry="3" fill="#1e293b" />
+                                                <path d="M118,44 L122,44 M117,47 L123,47" stroke="#64748b" strokeWidth="0.8" />
+
+                                                {/* Clavicles & Sternum */}
+                                                <path d="M120,60 C112,56 104,58 98,64 M120,60 C128,56 136,58 142,64" fill="none" stroke="#f1f5f9" strokeWidth="2" strokeLinecap="round" />
+                                                <line x1="120" y1="60" x2="120" y2="145" stroke="#cbd5e1" strokeWidth="4" strokeLinecap="round" />
+
+                                                {/* Vertebral column (spine discs) */}
+                                                <g stroke="#94a3b8" strokeWidth="0.8" fill="#f1f5f9">
+                                                    {[52, 60, 68, 76, 84, 92, 100, 108, 116, 124, 132, 140, 148, 156, 164, 172, 180, 188, 196, 204, 212, 220].map((y, idx) => (
+                                                        <rect key={idx} x="117.5" y={y} width="5" height="5.5" rx="1.5" />
+                                                    ))}
+                                                </g>
+
+                                                {/* Highly Detailed Rib cage with costal cartilage (cyan highlights) */}
+                                                <g strokeWidth="1.2" fill="none">
+                                                    {[68, 78, 88, 98, 108, 118, 128, 138].map((y, idx) => {
+                                                        const ribWidth = 14 + idx * 3.2;
+                                                        return (
+                                                            <g key={idx}>
+                                                                {/* Left rib */}
+                                                                <path d={`M120,${y} C${120 - ribWidth},${y + 2} ${120 - ribWidth - 6},${y + 12} ${120 - ribWidth - 2},${y + 18}`} stroke="#e2e8f0" />
+                                                                {/* Right rib */}
+                                                                <path d={`M120,${y} C${120 + ribWidth},${y + 2} ${120 + ribWidth + 6},${y + 12} ${120 + ribWidth + 2},${y + 18}`} stroke="#e2e8f0" />
+                                                                {/* Costal Cartilage connection in cyan */}
+                                                                <path d={`M120,${y} L${120 - ribWidth / 2.5},${y + 1}`} stroke="#38bdf8" strokeWidth="1.5" opacity="0.9" />
+                                                                <path d={`M120,${y} L${120 + ribWidth / 2.5},${y + 1}`} stroke="#38bdf8" strokeWidth="1.5" opacity="0.9" />
+                                                            </g>
+                                                        );
+                                                    })}
+                                                </g>
+
+                                                {/* Detailed Pelvis (Hip bone) */}
+                                                <path d="M102,210 C102,202 112,204 120,208 C128,204 138,202 138,210 C140,222 134,230 120,230 C106,230 100,222 102,210 Z M113,222 C115,215 125,215 127,222 Z" fill="#f8fafc" stroke="#64748b" strokeWidth="1.5" />
+
+                                                {/* Arm bones (Humerus, Radius, Ulna) */}
+                                                <g stroke="#f1f5f9" strokeWidth="3" strokeLinecap="round">
+                                                    {/* Left Arm */}
+                                                    <line x1="96" y1="65" x2="82" y2="135" />
+                                                    <line x1="82" y1="137" x2="70" y2="190" strokeWidth="2" />
+                                                    <line x1="80" y1="137" x2="68" y2="190" strokeWidth="1" stroke="#cbd5e1" />
+                                                    {/* Right Arm */}
+                                                    <line x1="144" y1="65" x2="158" y2="135" />
+                                                    <line x1="158" y1="137" x2="170" y2="190" strokeWidth="2" />
+                                                    <line x1="160" y1="137" x2="172" y2="190" strokeWidth="1" stroke="#cbd5e1" />
+                                                </g>
+
+                                                {/* Leg bones (Femur, Patella, Tibia, Fibula) */}
+                                                <g stroke="#f1f5f9" strokeWidth="3.5" strokeLinecap="round">
+                                                    {/* Left Leg */}
+                                                    <line x1="108" y1="230" x2="108" y2="295" />
+                                                    <circle cx="108" cy="298" r="3" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.8" />
+                                                    <line x1="108" y1="301" x2="103" y2="375" strokeWidth="2.5" />
+                                                    <line x1="105" y1="301" x2="100" y2="375" strokeWidth="1" stroke="#cbd5e1" />
+                                                    
+                                                    {/* Right Leg */}
+                                                    <line x1="132" y1="230" x2="132" y2="295" />
+                                                    <circle cx="132" cy="298" r="3" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.8" />
+                                                    <line x1="132" y1="301" x2="137" y2="375" strokeWidth="2.5" />
+                                                    <line x1="134" y1="301" x2="139" y2="375" strokeWidth="1" stroke="#cbd5e1" />
+                                                </g>
+                                            </g>
+                                        )}
+
+                                        {/* 5. Lớp NỘI QUAN & HỆ CƠ QUAN (Vivid colors, glowing outlines, detailed internal layouts matching Shutterstock style) */}
+                                        {(activeLayer === "noiquan" || activeLayer === "all" || highlightedSystem) && (
+                                            <g className="cursor-pointer">
+                                                
+                                                {/* Nervous system branching network (Hệ thần kinh) */}
+                                                {(activeLayer === "noiquan" || highlightedSystem === "sys_thankinh") && (
+                                                    <g stroke="#fef08a" strokeWidth="0.7" fill="none" opacity={highlightedSystem === "sys_thankinh" ? 1 : 0.45} filter="url(#neon-glow)">
+                                                        {/* Cranial & neck branching */}
+                                                        <path d="M117,45 Q95,45 88,50 M123,45 Q145,45 152,50" />
+                                                        {/* Spine branching nerves */}
+                                                        {[58, 72, 86, 100, 114, 128, 142, 156, 170].map((y, idx) => (
+                                                            <g key={idx}>
+                                                                <path d={`M120,${y} C108,${y + 4} 92,${y - 2} 78,${y + 12}`} />
+                                                                <path d={`M120,${y} C112,${y + 6} 98,${y + 14} 88,${y + 24}`} />
+                                                                <path d={`M120,${y} C132,${y + 4} 148,${y - 2} 162,${y + 12}`} />
+                                                                <path d={`M120,${y} C128,${y + 6} 142,${y + 14} 152,${y + 24}`} />
+                                                            </g>
+                                                        ))}
+                                                        {/* Sciatic & femoral nerves down legs */}
+                                                        <path d="M120,190 C115,220 110,250 106,310 L102,370" />
+                                                        <path d="M120,190 C125,220 130,250 134,310 L138,370" />
+                                                        <path d="M120,210 C112,240 100,275 92,330" />
+                                                        <path d="M120,210 C128,240 140,275 148,330" />
+                                                    </g>
+                                                )}
+
+                                                {/* Circulatory system blood vessel network (Hệ tuần hoàn) */}
+                                                {(activeLayer === "noiquan" || highlightedSystem === "sys_tuanhoan") && (
+                                                    <g fill="none" opacity={highlightedSystem === "sys_tuanhoan" ? 1 : 0.45} filter="url(#neon-glow)" strokeLinecap="round">
+                                                        {/* Arteries (Red) */}
+                                                        <path d="M120,103 C120,80 126,76 128,60 M128,60 L126,38" stroke="#ef4444" strokeWidth="1.8" />
+                                                        <path d="M120,95 C110,90 98,92 86,115 L74,160 L70,185" stroke="#ef4444" strokeWidth="1.3" />
+                                                        <path d="M120,95 C130,90 142,92 154,115 L166,160 L170,185" stroke="#ef4444" strokeWidth="1.3" />
+                                                        <path d="M120,119 L120,215" stroke="#ef4444" strokeWidth="1.8" />
+                                                        <path d="M120,215 C116,225 112,245 110,290 L106,365" stroke="#ef4444" strokeWidth="1.6" />
+                                                        <path d="M120,215 C124,225 128,245 130,290 L134,365" stroke="#ef4444" strokeWidth="1.6" />
+
+                                                        {/* Veins (Blue) */}
+                                                        <path d="M117,103 L117,60 L115,38" stroke="#3b82f6" strokeWidth="1.8" />
+                                                        <path d="M117,98 C108,93 96,96 84,118 L72,162 M117,112 L117,215" stroke="#3b82f6" strokeWidth="1.8" />
+                                                        <path d="M120,98 C129,93 140,96 152,118 L164,162" stroke="#3b82f6" strokeWidth="1.3" />
+                                                        <path d="M117,215 C113,225 109,245 107,290 L103,365" stroke="#3b82f6" strokeWidth="1.5" />
+                                                        <path d="M123,215 C127,225 131,245 133,290 L137,365" stroke="#3b82f6" strokeWidth="1.5" />
+                                                    </g>
+                                                )}
+
+                                                {/* Brain (Não bộ) */}
+                                                <g onClick={() => handleOrganClick("brain")} 
+                                                   opacity={!highlightedSystem || highlightedSystem === "sys_thankinh" ? 1 : 0.1}
+                                                   className="transition-opacity duration-300">
+                                                    <path d="M110,36 C110,31 115,27 120,27 C125,27 130,31 130,36 C133,36 135,39 135,42 C135,46 131,49 128,49 C126,52 123,54 120,54 C117,54 114,52 112,49 C109,49 105,46 105,42 C105,39 107,36 110,36 Z" 
+                                                          fill="#fef08a" stroke="#eab308" strokeWidth="1" filter="url(#neon-glow)" className={selectedOrgan === "brain" ? "animate-pulse" : ""} />
+                                                    {selectedOrgan === "brain" && <circle cx="120" cy="40" r="14" fill="none" stroke="#eab308" strokeWidth="1.5" className="animate-ping" style={{ animationDuration: '2.5s' }} />}
+                                                    {currentGameObj?.id === "brain" && <circle cx="120" cy="40" r="16" fill="none" stroke="#f43f5e" strokeWidth="2" className="animate-ping" />}
+                                                </g>
+
+                                                {/* Lungs (Phổi) */}
+                                                <g onClick={() => handleOrganClick("lungs")} 
+                                                   opacity={!highlightedSystem || highlightedSystem === "sys_hohap" || highlightedSystem === "sys_baitiet" ? 1 : 0.1}
+                                                   className="transition-opacity duration-300">
+                                                    {/* Trachea */}
+                                                    <line x1="120" y1="65" x2="120" y2="92" stroke="#e2e8f0" strokeWidth="2.5" strokeDasharray="3,1" />
+                                                    {/* Left Lung */}
+                                                    <path d="M118,92 C113,92 101,96 100,110 C99,122 105,134 116,134 C118,134 118,122 118,112 Z" fill="rgba(6, 182, 212, 0.45)" stroke="#06b6d4" strokeWidth="1.2" filter="url(#neon-glow)" />
+                                                    {/* Left Bronchi branch details */}
+                                                    <path d="M120,92 Q112,100 106,112 M112,102 Q106,108 104,118 M115,108 Q112,116 112,126" stroke="#22d3ee" strokeWidth="0.8" fill="none" />
+                                                    
+                                                    {/* Right Lung */}
+                                                    <path d="M122,92 C127,92 139,96 140,110 C141,122 135,134 124,134 C122,134 122,122 122,112 Z" fill="rgba(6, 182, 212, 0.45)" stroke="#06b6d4" strokeWidth="1.2" filter="url(#neon-glow)" />
+                                                    {/* Right Bronchi branch details */}
+                                                    <path d="M120,92 Q128,100 134,112 M128,102 Q134,108 136,118 M125,108 Q128,116 128,126" stroke="#22d3ee" strokeWidth="0.8" fill="none" />
+
+                                                    {selectedOrgan === "lungs" && <circle cx="120" cy="110" r="24" fill="none" stroke="#06b6d4" strokeWidth="1.5" className="animate-ping" style={{ animationDuration: '3s' }} />}
+                                                    {currentGameObj?.id === "lungs" && <circle cx="120" cy="110" r="26" fill="none" stroke="#f43f5e" strokeWidth="2" className="animate-ping" />}
+                                                </g>
+
+                                                {/* Heart (Tim) */}
+                                                <g onClick={() => handleOrganClick("heart")} 
+                                                   opacity={!highlightedSystem || highlightedSystem === "sys_tuanhoan" ? 1 : 0.1}
+                                                   className="transition-opacity duration-300">
+                                                    <path d="M120,103 C116,99 110,99 108,103 C106,107 109,112 120,119 C131,112 134,107 132,103 C130,99 124,99 120,103 Z" 
+                                                          fill="#ef4444" stroke="#fca5a5" strokeWidth="1.5" className="animate-heartbeat" style={{ transformOrigin: '120px 110px' }} filter="url(#neon-glow)" />
+                                                    {selectedOrgan === "heart" && <circle cx="120" cy="110" r="16" fill="none" stroke="#ef4444" strokeWidth="1.5" className="animate-ping" style={{ animationDuration: '2s' }} />}
+                                                    {currentGameObj?.id === "heart" && <circle cx="120" cy="110" r="18" fill="none" stroke="#f43f5e" strokeWidth="2" className="animate-ping" />}
+                                                </g>
+
+                                                {/* Liver (Gan) */}
+                                                <g onClick={() => handleOrganClick("liver")} 
+                                                   opacity={!highlightedSystem || highlightedSystem === "sys_tieuhoa" ? 1 : 0.1}
+                                                   className="transition-opacity duration-300">
+                                                    <path d="M103,135 L121,135 L117,144 L105,144 Z" fill="#b45309" stroke="#78350f" strokeWidth="1" filter="url(#neon-glow)" />
+                                                    {selectedOrgan === "liver" && <circle cx="112" cy="139" r="14" fill="none" stroke="#b45309" strokeWidth="1.5" className="animate-ping" />}
+                                                    {currentGameObj?.id === "liver" && <circle cx="112" cy="139" r="16" fill="none" stroke="#f43f5e" strokeWidth="2" className="animate-ping" />}
+                                                </g>
+
+                                                {/* Stomach (Dạ dày) */}
+                                                <g onClick={() => handleOrganClick("stomach")} 
+                                                   opacity={!highlightedSystem || highlightedSystem === "sys_tieuhoa" ? 1 : 0.1}
+                                                   className="transition-opacity duration-300">
+                                                    <path d="M120,133 C125,133 135,135 135,145 C135,154 124,159 118,159 C112,159 115,145 120,133 Z" 
+                                                          fill="#ffedd5" stroke="#f97316" strokeWidth="1.2" filter="url(#neon-glow)" />
+                                                    {selectedOrgan === "stomach" && <circle cx="123" cy="145" r="15" fill="none" stroke="#f97316" strokeWidth="1.5" className="animate-ping" />}
+                                                    {currentGameObj?.id === "stomach" && <circle cx="123" cy="145" r="17" fill="none" stroke="#f43f5e" strokeWidth="2" className="animate-ping" />}
+                                                </g>
+
+                                                {/* Kidneys (Thận) */}
+                                                <g onClick={() => handleOrganClick("kidneys")} 
+                                                   opacity={!highlightedSystem || highlightedSystem === "sys_baitiet" ? 1 : 0.1}
+                                                   className="transition-opacity duration-300">
+                                                    <path d="M108,160 C106,160 104,163 106,167 C108,170 110,170 110,167 Z" fill="#fef08a" stroke="#eab308" strokeWidth="1" filter="url(#neon-glow)" />
+                                                    <path d="M132,160 C134,160 136,163 134,167 C132,170 130,170 130,167 Z" fill="#fef08a" stroke="#eab308" strokeWidth="1" filter="url(#neon-glow)" />
+                                                    {selectedOrgan === "kidneys" && <circle cx="120" cy="164" r="16" fill="none" stroke="#eab308" strokeWidth="1.5" className="animate-ping" />}
+                                                    {currentGameObj?.id === "kidneys" && <circle cx="120" cy="164" r="18" fill="none" stroke="#f43f5e" strokeWidth="2" className="animate-ping" />}
+                                                </g>
+
+                                                {/* Intestines (Hệ Ruột - Small and Large Intestine detail loops) */}
+                                                <g onClick={() => handleOrganClick("intestines")} 
+                                                   opacity={!highlightedSystem || highlightedSystem === "sys_tieuhoa" ? 1 : 0.1}
+                                                   className="transition-opacity duration-300" filter="url(#neon-glow)">
+                                                    {/* Small Intestine detailed loops */}
+                                                    <path d="M112,166 C112,158 128,158 128,166 C128,171 112,171 112,176 C112,181 128,181 128,186 C128,191 112,191 112,196 C112,201 128,201 128,206" fill="none" stroke="#ea580c" strokeWidth="4.2" strokeLinecap="round" />
+                                                    {/* Large Intestine frame */}
+                                                    <path d="M107,208 L107,163 L133,163 L133,208" fill="none" stroke="#b45309" strokeWidth="3" strokeLinecap="round" />
+                                                    {selectedOrgan === "intestines" && <circle cx="120" cy="178" r="18" fill="none" stroke="#ea580c" strokeWidth="1.5" className="animate-ping" />}
+                                                </g>
+                                            </g>
+                                        )}
+                                    </svg>
+                                </div>
+                                )}
+
+                                {/* Dynamic Interactive Bottom Selector for Organ Systems (Under internal organs layer) */}
+                                <div className="w-full mt-2 space-y-2.5 z-10">
+                                    <div className="flex justify-between items-center px-1">
+                                        <span className="text-[9px] text-slate-500 font-extrabold uppercase tracking-widest">Tra cứu nhanh 9 hệ cơ quan chính</span>
+                                        {highlightedSystem && (
+                                            <button 
+                                                onClick={() => setHighlightedSystem(null)}
+                                                className="text-[9px] text-teal-400 font-black hover:underline flex items-center gap-1"
+                                            >
+                                                <Icon name="x" size={10} /> Xóa lọc
+                                            </button>
+                                        )}
+                                    </div>
+                                    <div className="grid grid-cols-3 gap-1.5 max-h-[85px] overflow-y-auto custom-scrollbar pr-1">
+                                        {lessonData.systems.map((sys) => {
+                                            const isSelected = highlightedSystem === sys.id;
+                                            return (
+                                                <button
+                                                    key={sys.id}
+                                                    onClick={() => {
+                                                        setHighlightedSystem(sys.id);
+                                                        setActiveLayer("noiquan");
+                                                    }}
+                                                    className={`py-1 px-2 text-[10px] font-bold rounded-lg border text-left transition-all flex items-center gap-1.5 ${
+                                                        isSelected 
+                                                        ? 'bg-slate-800 border-teal-500/50 text-teal-400 shadow-inner' 
+                                                        : 'bg-slate-900 border-slate-800/80 text-slate-400 hover:text-slate-200'
+                                                    }`}
+                                                >
+                                                    <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: sys.accent }}></span>
+                                                    <span className="truncate">{sys.name}</span>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* COLUMN 3: Dynamic Knowledge Panel & Challenges (Right 4 cols) */}
+                        <div className="md:col-span-4 flex flex-col gap-4">
+                            
+                            {/* Nav tabs for right panel */}
+                            <div className="flex bg-slate-950 p-1 rounded-2xl border border-slate-800">
+                                <button
+                                    onClick={() => setSidebarTab("explore")}
+                                    className={`flex-1 py-2 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 ${
+                                        sidebarTab === "explore" 
+                                        ? 'bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-lg shadow-teal-700/10' 
+                                        : 'text-slate-400 hover:text-slate-200'
+                                    }`}
+                                >
+                                    <Icon name="book-open" size={14} />
+                                    Khám phá kiến thức
+                                </button>
+                                <button
+                                    onClick={() => setSidebarTab("quiz")}
+                                    className={`flex-1 py-2 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 ${
+                                        sidebarTab === "quiz" 
+                                        ? 'bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-lg shadow-teal-700/10' 
+                                        : 'text-slate-400 hover:text-slate-200'
+                                    }`}
+                                >
+                                    <Icon name="clipboard-check" size={14} />
+                                    Trắc nghiệm ôn tập
+                                </button>
+                                <button
+                                    onClick={() => setSidebarTab("game")}
+                                    className={`flex-1 py-2 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 ${
+                                        sidebarTab === "game" 
+                                        ? 'bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-lg shadow-teal-700/10' 
+                                        : 'text-slate-400 hover:text-slate-200'
+                                    }`}
+                                >
+                                    <Icon name="gamepad-2" size={14} />
+                                    Trò chơi
+                                </button>
+                            </div>
+
+                            {/* Panel Content container */}
+                            <div className="bg-slate-950/60 rounded-3xl border border-slate-800 p-5 flex-1 flex flex-col justify-between overflow-y-auto custom-scrollbar max-h-[580px]">
+                                
+                                {/* ---------------- TAB 1: EXPLORE ---------------- */}
+                                {sidebarTab === "explore" && (
+                                    <div className="space-y-4 animate-scale-in flex-1 flex flex-col justify-between">
+                                        <div className="space-y-4">
+                                            {/* Layer Title Card */}
+                                            <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl space-y-2">
+                                                <div className="flex items-center gap-2">
+                                                    <Icon name={layerData.icon} className="text-teal-400" size={18} />
+                                                    <h3 className="font-extrabold text-sm text-slate-100">{layerData.name}</h3>
+                                                </div>
+                                                <p className="text-xs text-slate-400 leading-relaxed font-semibold">{layerData.intro}</p>
+                                            </div>
+
+                                            {/* Layer Detailed breakdown */}
+                                            {activeLayer === "da" && (
+                                                <div className="space-y-3">
+                                                    <span className="text-[10px] text-slate-500 font-extrabold uppercase tracking-widest block">{layerData.details.anatomy}</span>
+                                                    <div className="space-y-2">
+                                                        {layerData.details.parts.map((p) => {
+                                                            const isSelected = selectedPart === p.id;
+                                                            return (
+                                                                <button
+                                                                    key={p.id}
+                                                                    onClick={() => setSelectedPart(p.id)}
+                                                                    className={`w-full text-left p-3 rounded-xl border text-xs font-semibold leading-relaxed transition-all flex flex-col gap-1 ${
+                                                                        isSelected 
+                                                                        ? 'border-pink-500/50 bg-pink-950/20 text-pink-300' 
+                                                                        : 'border-slate-800/80 bg-slate-900/20 text-slate-400 hover:bg-slate-900/60'
+                                                                    }`}
+                                                                >
+                                                                    <span className="font-extrabold text-[13px] text-slate-200 flex items-center gap-1.5">
+                                                                        <span className={`w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-pink-500' : 'bg-slate-600'}`}></span>
+                                                                        {p.label}
+                                                                    </span>
+                                                                    {isSelected && (
+                                                                        <p className="pl-3 animate-fade-in font-medium text-slate-300 mt-1">{p.desc}</p>
+                                                                    )}
+                                                                </button>
+                                                            );
+                                                        })}
+                                                    </div>
+
+                                                    {/* Textbook Diagram Reference for Layer 1 */}
+                                                    <div className="mt-4 border-t border-slate-800/80 pt-4 space-y-2">
+                                                        <span className="text-[10px] text-slate-500 font-extrabold uppercase tracking-widest block">Sơ đồ Giáo khoa (Hình 30.1):</span>
+                                                        <div 
+                                                            onClick={() => setActiveModalImg({
+                                                                src: "af38f75f-da7b-4bbb-8bc8-42c24e55b4f9.jfif",
+                                                                title: "Hình 30.1: Sơ đồ các phần cơ thể người"
+                                                            })}
+                                                            className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden p-2 cursor-pointer hover:border-teal-500/50 transition-all group"
+                                                        >
+                                                            <div className="relative overflow-hidden rounded-xl">
+                                                                <img src="af38f75f-da7b-4bbb-8bc8-42c24e55b4f9.jfif" alt="Hình 30.1 SGK" className="w-full h-32 object-cover group-hover:scale-105 transition-transform duration-300" />
+                                                                <div className="absolute inset-0 bg-slate-950/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                                                                    <span className="bg-slate-900/90 text-[10px] font-bold text-teal-400 px-3 py-1.5 rounded-full border border-teal-500/30 flex items-center gap-1">
+                                                                        <Icon name="maximize-2" size={10} /> Phóng to
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                            <p className="text-[10px] text-slate-400 font-semibold text-center mt-2 group-hover:text-teal-400 transition-colors">Hình 30.1: Các phần cơ thể người</p>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {/* Layer Adipose details */}
+                                            {activeLayer === "mo" && (
+                                                <div className="space-y-2.5">
+                                                    <span className="text-[10px] text-slate-500 font-extrabold uppercase tracking-widest block">Vai trò sinh lý chính:</span>
+                                                    {layerData.details.roles.map((r, i) => (
+                                                        <div key={i} className="p-3 bg-slate-900/50 border border-slate-800/80 rounded-xl space-y-1">
+                                                            <h4 className="font-black text-xs text-amber-400 flex items-center gap-1.5">
+                                                                <Icon name="check-square" size={12} />
+                                                                {r.title}
+                                                            </h4>
+                                                            <p className="text-[11px] text-slate-400 font-medium leading-relaxed">{r.desc}</p>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+
+                                            {/* Layer Muscle details */}
+                                            {activeLayer === "co" && (
+                                                <div className="space-y-2.5">
+                                                    <span className="text-[10px] text-slate-500 font-extrabold uppercase tracking-widest block">Vai trò trong Hệ Vận Động:</span>
+                                                    {layerData.details.roles.map((r, i) => (
+                                                        <div key={i} className="p-3 bg-slate-900/50 border border-slate-800/80 rounded-xl space-y-1">
+                                                            <h4 className="font-black text-xs text-red-400 flex items-center gap-1.5">
+                                                                <Icon name="check-square" size={12} />
+                                                                {r.title}
+                                                            </h4>
+                                                            <p className="text-[11px] text-slate-400 font-medium leading-relaxed">{r.desc}</p>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+
+                                            {/* Layer Bone details */}
+                                            {activeLayer === "xuong" && (
+                                                <div className="space-y-2.5">
+                                                    <span className="text-[10px] text-slate-500 font-extrabold uppercase tracking-widest block">Vai trò trong Hệ Vận Động:</span>
+                                                    {layerData.details.roles.map((r, i) => (
+                                                        <div key={i} className="p-3 bg-slate-900/50 border border-slate-800/80 rounded-xl space-y-1">
+                                                            <h4 className="font-black text-xs text-slate-300 flex items-center gap-1.5">
+                                                                <Icon name="check-square" size={12} />
+                                                                {r.title}
+                                                            </h4>
+                                                            <p className="text-[11px] text-slate-400 font-medium leading-relaxed">{r.desc}</p>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+
+                                            {/* Layer Internal Organs details */}
+                                            {activeLayer === "noiquan" && (
+                                                <div className="space-y-3">
+                                                    <div className="flex justify-between items-center">
+                                                        <span className="text-[10px] text-slate-500 font-extrabold uppercase tracking-widest">Đặc điểm giải phẫu học chi tiết</span>
+                                                        <span className="text-[10px] bg-slate-800 text-teal-400 font-black px-2 py-0.5 rounded-full border border-slate-700">Click hình để xem</span>
+                                                    </div>
+                                                    
+                                                    {/* Show selected organ details */}
+                                                    {selectedOrgan ? (() => {
+                                                        const org = layerData.organs.find(o => o.id === selectedOrgan);
+                                                        return (
+                                                            <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl space-y-3 animate-scale-in">
+                                                                <div className="flex justify-between items-start">
+                                                                    <h4 className="font-black text-base text-white flex items-center gap-1.5">
+                                                                        <span className="w-2.5 h-4 rounded-sm inline-block" style={{ backgroundColor: org.accent }}></span>
+                                                                        {org.name}
+                                                                    </h4>
+                                                                    <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-md border" 
+                                                                          style={{ borderColor: org.accent + '40', color: org.accent, backgroundColor: org.accent + '10' }}>
+                                                                        {org.system}
+                                                                    </span>
+                                                                </div>
+                                                                <div className="space-y-2 text-xs font-semibold">
+                                                                    <div>
+                                                                        <span className="text-slate-500 text-[10px] uppercase font-bold block mb-0.5">Cơ cấu thành phần cùng hệ:</span>
+                                                                        <p className="text-slate-300 leading-relaxed">{org.structure}</p>
+                                                                    </div>
+                                                                    <div className="border-t border-slate-800/80 pt-2">
+                                                                        <span className="text-slate-500 text-[10px] uppercase font-bold block mb-0.5">Vai trò sinh lý chính:</span>
+                                                                        <p className="text-slate-300 leading-relaxed border-l-2 pl-2.5 border-teal-500 py-0.5">{org.role}</p>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })() : (
+                                                        <div className="text-center p-6 bg-slate-900/40 border border-dashed border-slate-800 rounded-2xl text-xs text-slate-500 font-bold">
+                                                            <Icon name="mouse-pointer-click" className="mx-auto text-slate-600 mb-2" size={24} />
+                                                            Chọn một cơ quan trên hình vẽ cơ thể người để tra cứu vai trò giải phẫu.
+                                                        </div>
+                                                    )}
+
+                                                    {/* Textbook Diagram Reference for Layer 5 */}
+                                                    <div className="mt-4 border-t border-slate-800/80 pt-4 space-y-2">
+                                                        <span className="text-[10px] text-slate-500 font-extrabold uppercase tracking-widest block">Sơ đồ Giáo khoa (Hình 30.2):</span>
+                                                        <div 
+                                                            onClick={() => setActiveModalImg({
+                                                                src: "ba850920-5002-466a-ac04-5be3fb1ef057.jfif",
+                                                                title: "Một số hệ cơ quan của cơ thể người"
+                                                            })}
+                                                            className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden p-2 cursor-pointer hover:border-teal-500/50 transition-all group"
+                                                        >
+                                                            <div className="relative overflow-hidden rounded-xl">
+                                                                <img src="ba850920-5002-466a-ac04-5be3fb1ef057.jfif" alt="Các hệ cơ quan SGK" className="w-full h-32 object-cover group-hover:scale-105 transition-transform duration-300" />
+                                                                <div className="absolute inset-0 bg-slate-950/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                                                                    <span className="bg-slate-900/90 text-[10px] font-bold text-teal-400 px-3 py-1.5 rounded-full border border-teal-500/30 flex items-center gap-1">
+                                                                        <Icon name="maximize-2" size={10} /> Phóng to
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                            <p className="text-[10px] text-slate-400 font-semibold text-center mt-2 group-hover:text-teal-400 transition-colors">Các hệ cơ quan của cơ thể người</p>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {/* Organ system overview list when filtered from bottom */}
+                                            {highlightedSystem && (
+                                                <div className="p-3 bg-teal-950/20 border border-teal-900/40 rounded-xl space-y-1.5 text-xs font-semibold">
+                                                    <span className="text-[9px] text-teal-400 font-extrabold uppercase tracking-wider block">Hệ cơ quan lọc:</span>
+                                                    <h4 className="font-black text-slate-200">{lessonData.systems.find(s => s.id === highlightedSystem).name}</h4>
+                                                    <p className="text-slate-400 text-[11px] leading-relaxed">
+                                                        {lessonData.systems.find(s => s.id === highlightedSystem).role}
+                                                    </p>
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        <div className="pt-4 border-t border-slate-800/80 text-[10px] text-slate-500 font-extrabold flex justify-between">
+                                            <span>© Thiết kế bài giảng KHTN 8</span>
+                                            <span>Giáo viên: Lò Linh Chi</span>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* ---------------- TAB 2: TRẮC NGHIỆM ---------------- */}
+                                {sidebarTab === "quiz" && (
+                                    <div className="space-y-4 animate-scale-in flex-1 flex flex-col justify-between">
+                                        {!quizCompleted ? (
+                                            <div className="space-y-4">
+                                                <div className="flex justify-between items-center text-[10px] font-extrabold text-slate-500 uppercase tracking-widest border-b border-slate-800 pb-2">
+                                                    <span>CÂU HỎI {quizIndex + 1}/{lessonData.quiz.length}</span>
+                                                    <span>ĐIỂM: {quizScore}/{lessonData.quiz.length}</span>
+                                                </div>
+
+                                                <h4 className="text-sm font-bold text-slate-100 leading-relaxed">
+                                                    {lessonData.quiz[quizIndex].question}
+                                                </h4>
+
+                                                <div className="space-y-2">
+                                                    {lessonData.quiz[quizIndex].options.map((opt, idx) => {
+                                                        const isSelected = selectedAnswer === idx;
+                                                        const isCorrect = idx === lessonData.quiz[quizIndex].correct;
+                                                        
+                                                        let btnStyle = "border-slate-800 bg-slate-900/40 text-slate-300 hover:bg-slate-900/90";
+                                                        if (selectedAnswer !== null) {
+                                                            if (isCorrect) {
+                                                                btnStyle = "border-green-500/50 bg-green-950/20 text-green-300";
+                                                            } else if (isSelected) {
+                                                                btnStyle = "border-red-500/50 bg-red-950/20 text-red-300";
+                                                            } else {
+                                                                btnStyle = "border-slate-800/40 opacity-50 text-slate-500";
+                                                            }
+                                                        }
+
+                                                        return (
+                                                            <button
+                                                                key={idx}
+                                                                disabled={selectedAnswer !== null}
+                                                                onClick={() => handleQuizAnswer(idx)}
+                                                                className={`w-full text-left p-3 rounded-xl border text-xs font-semibold leading-relaxed transition-all flex items-center justify-between ${btnStyle}`}
+                                                            >
+                                                                <span>{opt}</span>
+                                                                {selectedAnswer !== null && isCorrect && <Icon name="check-circle" size={14} className="text-green-500" />}
+                                                                {selectedAnswer !== null && isSelected && !isCorrect && <Icon name="x-circle" size={14} className="text-red-500" />}
+                                                            </button>
+                                                        );
+                                                    })}
+                                                </div>
+
+                                                {showExplanation && (
+                                                    <div className="p-3.5 bg-slate-900 border border-slate-800 rounded-xl text-[11px] leading-relaxed font-semibold text-slate-400 space-y-1 animate-scale-in">
+                                                        <span className="text-[9px] text-teal-400 uppercase font-black tracking-widest block flex items-center gap-1">
+                                                            <Icon name="info" size={10} /> Giải thích khoa học:
+                                                        </span>
+                                                        <p>{lessonData.quiz[quizIndex].explain}</p>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        ) : (
+                                            <div className="text-center py-8 space-y-4 animate-scale-in">
+                                                <Icon name="trophy" size={48} className="text-yellow-500 mx-auto" />
+                                                <div className="space-y-1">
+                                                    <h4 className="font-extrabold text-sm text-slate-200">Hoàn thành Trắc nghiệm!</h4>
+                                                    <p className="text-[11px] text-slate-500 font-medium">Bạn đã trả lời đúng {quizScore}/{lessonData.quiz.length} câu hỏi bám sát Bài 30.</p>
+                                                </div>
+                                                <div className="text-2xl font-black text-teal-400">
+                                                    {Math.round((quizScore / lessonData.quiz.length) * 100)}% Chính Xác
+                                                </div>
+                                                <button
+                                                    onClick={resetQuiz}
+                                                    className="px-6 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl text-xs transition-all shadow-md shadow-teal-700/10"
+                                                >
+                                                    Luyện tập lại
+                                                </button>
+                                            </div>
+                                        )}
+
+                                        {selectedAnswer !== null && !quizCompleted && (
+                                            <button
+                                                onClick={nextQuizQuestion}
+                                                className="w-full py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-md shadow-teal-700/15"
+                                            >
+                                                Tiếp tục <Icon name="arrow-right" size={14} />
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
+
+                                {/* ---------------- TAB 3: TRÒ CHƠI ---------------- */}
+                                {sidebarTab === "game" && (
+                                    <div className="space-y-4 animate-scale-in flex-1 flex flex-col justify-between">
+                                        {gameStage !== "finished" ? (
+                                            <div className="space-y-4">
+                                                <div className="flex justify-between items-center text-[10px] font-extrabold text-slate-500 uppercase tracking-widest border-b border-slate-800 pb-2">
+                                                    <span>THỬ THÁCH ĐỊNH VỊ</span>
+                                                    <span>CÂU {gameIndex + 1}/{lessonData.namingGame.length}</span>
+                                                </div>
+
+                                                {/* Hint area */}
+                                                <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl space-y-1">
+                                                    <span className="text-[9px] text-teal-400 uppercase font-black tracking-widest block">Gợi ý hình thái & Vị trí:</span>
+                                                    <p className="text-[11px] text-slate-300 font-semibold leading-relaxed">
+                                                        {lessonData.namingGame[gameIndex].hint}
+                                                    </p>
+                                                </div>
+
+                                                {/* STEP 1: Name the Organ */}
+                                                {gameStage === "name" && (
+                                                    <div className="space-y-3 animate-scale-in">
+                                                        <h4 className="text-xs font-black text-slate-400 uppercase tracking-wider">Bước 1: Đây là cơ quan gì?</h4>
+                                                        <div className="grid grid-cols-2 gap-2">
+                                                            {lessonData.namingGame.map(o => o.name)
+                                                                .sort(() => 0.5 - Math.random())
+                                                                .map((name, i) => (
+                                                                    <button
+                                                                        key={i}
+                                                                        onClick={() => handleGameOrganSelect(name)}
+                                                                        className="p-2.5 text-xs font-bold rounded-xl border border-slate-800 bg-slate-900/50 hover:border-teal-500 hover:bg-teal-950/20 text-slate-300 text-center transition-all"
+                                                                    >
+                                                                        {name}
+                                                                    </button>
+                                                                ))
+                                                            }
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                {/* STEP 2: Name the System */}
+                                                {gameStage === "system" && (
+                                                    <div className="space-y-3 animate-scale-in">
+                                                        <h4 className="text-xs font-black text-slate-400 uppercase tracking-wider">Bước 2: Cơ quan này thuộc hệ nào?</h4>
+                                                        <div className="grid grid-cols-2 gap-2">
+                                                            {lessonData.systems.slice(0, 6).map((sys) => (
+                                                                <button
+                                                                    key={sys.id}
+                                                                    onClick={() => handleGameSystemSelect(sys.id)}
+                                                                    className="p-2.5 text-xs font-bold rounded-xl border border-slate-800 bg-slate-900/50 hover:border-teal-500 hover:bg-teal-950/20 text-slate-300 text-center transition-all"
+                                                                >
+                                                                    {sys.name}
+                                                                </button>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                {/* STEP 3: Result Feedback */}
+                                                {gameStage === "result" && (
+                                                    <div className={`p-4 rounded-xl border text-xs font-semibold space-y-2 animate-scale-in ${
+                                                        gameFeedback?.correct 
+                                                        ? 'border-green-500/30 bg-green-950/20 text-green-300' 
+                                                        : 'border-red-500/30 bg-red-950/20 text-red-300'
+                                                    }`}>
+                                                        <div className="flex items-center gap-1.5 font-bold">
+                                                            <Icon name={gameFeedback?.correct ? "smile" : "frown"} size={16} />
+                                                            <span>{gameFeedback?.correct ? "Chính xác hoàn toàn!" : "Chưa chính xác!"}</span>
+                                                        </div>
+                                                        <p className="text-[11px] leading-relaxed">
+                                                            {gameFeedback?.text}
+                                                        </p>
+                                                    </div>
+                                                )}
+
+                                                {/* Interim feedback overlay */}
+                                                {gameFeedback && gameStage !== "result" && (
+                                                    <div className="p-3 bg-slate-900 border border-slate-850 rounded-xl text-center text-xs font-semibold animate-scale-in text-teal-400">
+                                                        {gameFeedback.text}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        ) : (
+                                            <div className="text-center py-8 space-y-4 animate-scale-in">
+                                                <Icon name="medal" size={48} className="text-yellow-500 mx-auto" />
+                                                <div className="space-y-1">
+                                                    <h4 className="font-extrabold text-sm text-slate-200">Hoàn thành Trò chơi!</h4>
+                                                    <p className="text-[11px] text-slate-500 font-medium">Bạn đã trả lời đúng {gameScore}/{lessonData.namingGame.length} câu hỏi định vị.</p>
+                                                </div>
+                                                <div className="text-2xl font-black text-teal-400">
+                                                    {gameScore}/{lessonData.namingGame.length} Điểm
+                                                </div>
+                                                <button
+                                                    onClick={resetGame}
+                                                    className="px-6 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl text-xs transition-all shadow-md shadow-teal-700/10"
+                                                >
+                                                    Chơi lại
+                                                </button>
+                                            </div>
+                                        )}
+
+                                        {gameStage === "result" && (
+                                            <button
+                                                onClick={handleGameNext}
+                                                className="w-full py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-md shadow-teal-700/15"
+                                            >
+                                                Tiếp tục <Icon name="arrow-right" size={14} />
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
+
+                            </div>
+                        </div>
+
+                    </main>
+
+                    {/* Footer */}
+                    <footer className="bg-slate-950 border-t border-slate-850 p-4 text-center text-[10px] text-slate-500 font-extrabold uppercase tracking-widest mt-6">
+                        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+                            <p>© KHTN 8 - Bài giảng Tương tác Sinh học 8</p>
+                            <p>Thiết kế cho hoạt động tự học giải phẫu cơ thể người</p>
+                        </div>
+                    </footer>
+
+                    {/* Image Zoom Modal overlay */}
+                    {activeModalImg && (
+                        <div 
+                            className="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[999] flex items-center justify-center p-4 animate-fade-in"
+                            onClick={() => setActiveModalImg(null)}
+                        >
+                            <div 
+                                className="bg-slate-900 border border-slate-850 max-w-3xl w-full rounded-3xl overflow-hidden shadow-2xl p-4 space-y-4 animate-scale-in"
+                                onClick={(e) => e.stopPropagation()}
+                            >
+                                <div className="flex justify-between items-center border-b border-slate-800 pb-3">
+                                    <h3 className="font-extrabold text-sm text-slate-100 flex items-center gap-2">
+                                        <Icon name="image" className="text-teal-400" size={16} />
+                                        {activeModalImg.title}
+                                    </h3>
+                                    <button 
+                                        onClick={() => setActiveModalImg(null)}
+                                        className="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-xl text-slate-400 hover:text-white transition-colors"
+                                    >
+                                        <Icon name="x" size={16} />
+                                    </button>
+                                </div>
+                                <div className="flex justify-center items-center bg-slate-950 rounded-2xl p-2 border border-slate-850 overflow-hidden max-h-[70vh]">
+                                    <img src={activeModalImg.src} alt={activeModalImg.title} className="max-w-full max-h-[60vh] object-contain rounded-lg" />
+                                </div>
+                                <div className="text-center text-xs text-slate-500 font-semibold">
+                                    Click bất kỳ đâu bên ngoài hoặc nhấn nút đóng để quay lại mô hình động
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<BiologyLessonApp />);
+    </script>
+</body>
+</html>
